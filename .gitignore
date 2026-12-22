@@ -1,0 +1,16 @@
+# Lean 4 / Lake build artifacts
+.lake/
+build/
+
+# Verilog simulation artifacts
+*.vvp
+*.vcd
+*.fst
+*.out
+
+# Python & OS temporary files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+*~
