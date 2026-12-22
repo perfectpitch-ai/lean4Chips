@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build & Electron packaging outputs
+dist/
+release/
+
+# Runtime sessions, uploads & local LLM credentials
+sessions/
+
+# Compiled Lean artifacts (auto-built from lean/LeanSpecCore.lean)
+lean/*.olean
+
+# Local tooling / design audit cache
+.taste-skill/
+
+# Environment & secrets
+.env
+.env.*
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

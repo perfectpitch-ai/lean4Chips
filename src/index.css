@@ -1,0 +1,392 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", ui-monospace, monospace;
+}
+
+/*
+ * LeanHardware Stage 1 — Formal Courtroom × Silicon Oscilloscope Diptych
+ * Concept:
+ *   Left Hemisphere  = Human Intent (Warm Archival Drafting Paper Folio)
+ *   Right Hemisphere = Formal Truth (Obsidian Lean 4 Logic Analyzer Instrument)
+ *   Center Meridian  = Split-world Pixel Judge Bridge stepping between Paper & Machine
+ */
+:root {
+  /* Top Instrument Rail */
+  --rail-bg: #0a0d11;
+  --rail-border: #1d242e;
+  --rail-surface: #131820;
+  --rail-text: #eef2f6;
+  --rail-muted: #8b97a8;
+
+  /* Left Hemisphere: Archival Drafting Vellum (low-chroma bone-stone, zero yellow cast) */
+  --paper-bg: #f7f7f5;
+  --paper-surface: #efefec;
+  --paper-rule: #e2e1dc;
+  --paper-ink: #161615;
+  --paper-muted: #565550;
+  --paper-accent: #175c6e;
+
+  /* Right Hemisphere: Obsidian Formal Instrument */
+  --scope-bg: #0e1217;
+  --scope-surface: #141a22;
+  --scope-elevated: #1a222c;
+  --scope-border: #222c38;
+  --scope-rule: #1b232e;
+  --scope-text: #edf1f7;
+  --scope-muted: #93a0b2;
+
+  /* Oscilloscope Phosphor Signals */
+  --sig-cyan: #38bdf8;
+  --sig-emerald: #34d399;
+  --sig-amber: #fbbf24;
+  --sig-crimson: #fb7185;
+  --sig-brass: #d4a03a;
+
+  --font-display: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", ui-monospace, monospace;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.6;
+    letter-spacing: -0.005em;
+    background-color: var(--rail-bg);
+    color: var(--scope-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    letter-spacing: -0.01em;
+  }
+
+  .font-folio {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--sig-cyan);
+    outline-offset: 2px;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp dark oscilloscope backing (flat fill, gridlines drawn inside SVG) */
+.scope-grid {
+  background-color: #090c10;
+}
+
+/* Tactile drafting paper scrollbar (left) */
+.paper-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.paper-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.paper-scroll::-webkit-scrollbar-thumb {
+  background: #cfc8b8;
+  border-radius: 9999px;
+}
+.paper-scroll::-webkit-scrollbar-thumb:hover {
+  background: #a89f8b;
+}
+
+/* Dark instrument scrollbar (right) */
+.scope-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scope-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scope-scroll::-webkit-scrollbar-thumb {
+  background: #2a3442;
+  border-radius: 9999px;
+}
+.scope-scroll::-webkit-scrollbar-thumb:hover {
+  background: #3e4c60;
+}
+
+@keyframes pulseExcerpt {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(23, 92, 110, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(23, 92, 110, 0.08);
+  }
+}
+
+.issue-flash {
+  animation: pulseExcerpt 1.1s ease-in-out 2;
+}
+
+/* ============================================================================
+ * 16-bit Pixel Courtroom Full-Page Choreography Keyframes (GPU transform only)
+ * ============================================================================ */
+
+/* Act 1: Pixel parchment scrolls flying from Left Spec Paper -> Right Lean 4 */
+@keyframes pixelScrollFly {
+  0% {
+    transform: translate(-180px, 8px) scale(0.85);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(0px, -14px) scale(1.05);
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(190px, 6px) scale(0.85);
+    opacity: 0;
+  }
+}
+
+/* Act 1: Spec line-by-line pixel extraction scan bar */
+@keyframes pixelReadScan {
+  0% {
+    transform: translateY(36px);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(420px);
+    opacity: 0;
+  }
+}
+
+/* Act 2: Precision Pixel Magnifying Glass inspecting right over a red-highlighted Spec clause */
+@keyframes pixelLensInspect {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(-6deg) scale(1);
+  }
+  35% {
+    transform: translate(6px, -3px) rotate(4deg) scale(1.06);
+  }
+  65% {
+    transform: translate(-4px, 2px) rotate(-3deg) scale(1.03);
+  }
+}
+
+.anim-lens-inspect {
+  animation: pixelLensInspect 1.3s ease-in-out infinite;
+}
+
+/* Act 2: Popping pixel "!" alert spark when magnifier pauses on a bug */
+@keyframes pixelEurekaPop {
+  0%, 20%, 42%, 72%, 95%, 100% {
+    transform: translateY(6px) scale(0.5);
+    opacity: 0;
+  }
+  26%, 36%, 78%, 88% {
+    transform: translateY(-6px) scale(1.1);
+    opacity: 1;
+  }
+}
+
+/* Act 2: Oscilloscope vertical scan beam sweeping across Right Pane */
+@keyframes scopeBeamSweep {
+  0% {
+    transform: translateX(0%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  90% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+/* Act 3: Pixel Gavel slamming rhythmically beside Q&A */
+@keyframes pixelGavelSlam {
+  0%, 55%, 100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  15% {
+    transform: rotate(28deg) translateY(-10px);
+  }
+  24% {
+    transform: rotate(-18deg) translateY(4px);
+  }
+  32% {
+    transform: rotate(16deg) translateY(-6px);
+  }
+  40% {
+    transform: rotate(-14deg) translateY(3px);
+  }
+}
+
+@keyframes pixelShockRing {
+  0%, 20%, 50%, 100% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  25%, 42% {
+    transform: scale(1.35);
+    opacity: 0.95;
+  }
+}
+
+/* Act 4: Pixel Feather Quill scribbling left-to-right across the Spec paper! */
+@keyframes pixelQuillWrite {
+  0% {
+    transform: translate(55px, 95px) rotate(-6deg);
+  }
+  12% {
+    transform: translate(115px, 90px) rotate(4deg);
+  }
+  24% {
+    transform: translate(185px, 96px) rotate(-5deg);
+  }
+  36% {
+    transform: translate(250px, 91px) rotate(5deg);
+  }
+  48% {
+    transform: translate(75px, 195px) rotate(-6deg);
+  }
+  62% {
+    transform: translate(155px, 190px) rotate(4deg);
+  }
+  76% {
+    transform: translate(235px, 196px) rotate(-4deg);
+  }
+  90% {
+    transform: translate(120px, 280px) rotate(3deg);
+  }
+  100% {
+    transform: translate(55px, 95px) rotate(-6deg);
+  }
+}
+
+/* Act 5: Emerald Wax Seal slamming onto the finalized Spec folio! */
+@keyframes pixelWaxStampSlam {
+  0% {
+    transform: scale(2.1) rotate(-14deg);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(0.92) rotate(-6deg);
+    opacity: 1;
+  }
+  68% {
+    transform: scale(1.06) rotate(-8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-7deg);
+    opacity: 0.96;
+  }
+}
+
+@keyframes pixelSparkFloat {
+  0% {
+    transform: translateY(10px) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.anim-scroll-fly {
+  animation: pixelScrollFly 2.4s steps(28, end) infinite;
+}
+.anim-read-scan {
+  animation: pixelReadScan 3.2s linear infinite;
+}
+.anim-magnifier-roam {
+  animation: pixelMagnifierRoam 4.6s ease-in-out infinite;
+}
+.anim-eureka-pop {
+  animation: pixelEurekaPop 4.6s steps(2, end) infinite;
+}
+.anim-scope-sweep {
+  animation: scopeBeamSweep 2.8s linear infinite;
+}
+.anim-gavel-slam {
+  animation: pixelGavelSlam 2.4s ease-in-out infinite;
+  transform-origin: bottom right;
+}
+.anim-shock-ring {
+  animation: pixelShockRing 2.4s steps(3, end) infinite;
+}
+.anim-quill-write {
+  animation: pixelQuillWrite 4.2s ease-in-out infinite;
+}
+.anim-wax-slam {
+  animation: pixelWaxStampSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.anim-spark-float {
+  animation: pixelSparkFloat 1.9s steps(10, end) infinite;
+}
+
+/* Act 3: Giant Kraft-Paper Court Inquiry Scroll unfurling smoothly */
+@keyframes parchmentUnfurl {
+  0% {
+    transform: translateY(-18px) scaleY(0.72) scaleX(0.96);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(3px) scaleY(1.02) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(0px) scaleY(1) scaleX(1);
+    opacity: 1;
+  }
+}
+
+.anim-parchment-unfurl {
+  animation: parchmentUnfurl 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: top center;
+}
+
+/* Subtle horizontal kraft paper grain lines (flat repeating border feel, no heavy gradient wash) */
+.kraft-paper {
+  background-color: #efe1c4;
+  box-shadow:
+    inset 0 0 0 3px #c9ae7e,
+    inset 0 0 0 6px #e5d2ad,
+    0 24px 64px rgba(0, 0, 0, 0.62);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
