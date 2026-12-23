@@ -14,6 +14,8 @@
    - 给出可直接编码实现的两遍式（自底向上求自决定位宽与符号 + 自顶向下传播上下文位宽）形式化算法，提供覆盖全部 Verilog-2005 可综合运算符到 Lean 4 `BitVec` / `Bool` 的逐项翻译对照表，并规定除零、取模、动态切片越界等潜在不健全点的证明义务（Proof Obligation / Side-Condition）生成策略。
 3. [`03-procedural-and-verification.md`](./03-procedural-and-verification.md) — **过程块纯函数化规约算法与端到端验证范例**
    - 详述连续赋值（`assign`）DAG 拓扑排序、组合过程块（`always @(*)`）向 SSA `let` 链与 `if-then-else` 树的静态展开与无 Latch 完备性检查、时序过程块（`always @(posedge clk)`）下一状态提取算法，并附带一个完整的 Verilog-2005 参数化同步计数器 → Lean 4 代码 + 不变量/单步性质定理证明的端到端基准范例。
+4. [`04-preprocessing-and-elaboration-rules.md`](./04-preprocessing-and-elaboration-rules.md) — **Verilog-2005 预处理指令与 Elaboration（参数/生成块展开）前端边界规范**
+   - 界定 `` `include ``、`` `define ``/`` `ifdef ``、`` `default_nettype none ``、`parameter`/`localparam`/`defparam`、`generate if/for`、局部作用域寄存器拍平与端口连接适配器 `portConn` 在前端预处理器与 Lean 4 `Verilog05` 模型之间的精确分工。
 
 ## 子目录情况
 

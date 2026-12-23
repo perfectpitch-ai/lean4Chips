@@ -14,11 +14,12 @@
 | :--- | :--- | :--- |
 | [`./verilog/`](./verilog/) | [`./verilog/AGENTS.md`](./verilog/AGENTS.md) | **源语言规范核**：收录 **Verilog / SystemVerilog 官方 IEEE 标准与开源语法库查询地址**、`Verilog-2005` 选型依据、可流片可综合 RTL 子集边界、精确位宽/符号传播法则及事件调度收敛条件。 |
 | [`./lean4/`](./lean4/) | [`./lean4/AGENTS.md`](./lean4/AGENTS.md) | **目标语言规范核**：收录 **Lean 4 任意指定版本（`<X.Y.Z>`）官方规范/源码查询方法与经典教材链接**、版本锁定机制、`Init.Data.BitVec` 全量精确 API 手册及 `bv_decide` / `grind` 证明自动化体系。 |
-| [`./mapping/`](./mapping/) | [`./mapping/AGENTS.md`](./mapping/AGENTS.md) | **双边语义映射核**：收录 `Verilog-2005 -> Lean 4` 架构与模块状态机契约、两遍式表达式位宽/符号推导算法、全运算符对照表、过程块纯函数化规约算法及端到端证明范例（配合 [`../plans.md`](../plans.md) 的四态信号流底座建设共同作为翻译规范参考）。 |
+| [`./mapping/`](./mapping/) | [`./mapping/AGENTS.md`](./mapping/AGENTS.md) | **双边语义映射核**：收录 `Verilog-2005 -> Lean 4` 架构与模块状态机契约、两遍式表达式位宽/符号推导算法、全运算符对照表、过程块纯函数化规约算法、预处理/Elaboration 边界及端到端证明范例。 |
+| [`./framework/`](./framework/) | [`./framework/AGENTS.md`](./framework/AGENTS.md) | **`Verilog05` 已实现底座知识核**：收录 [`../basic/Verilog05/`](../basic/Verilog05/) 四态双 `BitVec` 位平面架构与全套 API、高可读对译记号（`?ᵥ`, `⟦hi : lo⟧`, `⟦base +: w⟧` 等）、10 个黄金开源模块实证的 6 大 RTL 避坑准则，以及 `v05_decide` 自动化证明策略原理与验证模板。 |
 
 ---
 
 ## 2. 查阅与维护准则
 
-1. **按需深入**：查源语言标准与语法去 [`./verilog/AGENTS.md`](./verilog/AGENTS.md)；查特定版本 Lean 4 文档与 `BitVec`/Tactic 去 [`./lean4/AGENTS.md`](./lean4/AGENTS.md)；查运算符对齐算法与过程块规约去 [`./mapping/AGENTS.md`](./mapping/AGENTS.md)。
+1. **按需深入**：查源语言标准与语法去 [`./verilog/AGENTS.md`](./verilog/AGENTS.md)；查特定版本 Lean 4 文档与 `BitVec`/Tactic 去 [`./lean4/AGENTS.md`](./lean4/AGENTS.md)；查通用翻译算法与预处理边界去 [`./mapping/AGENTS.md`](./mapping/AGENTS.md)；查已落盘的 `Verilog05` 框架用法、高可读语法糖与 `v05_decide` 证明秘籍去 [`./framework/AGENTS.md`](./framework/AGENTS.md)。
 2. **变更同步**：当 [`../plans.md`](../plans.md) 中的 Lean 4 语义底座（如四态数据类型、信号流类型、模块组合子）在开发过程中确定了新的核心接口或修订了映射约定，必须同步更新对应子目录的知识文件及该子目录的 `AGENTS.md`。

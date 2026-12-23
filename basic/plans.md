@@ -21,19 +21,22 @@
 
 ## 二、四层递进式 Lean 4 代码架构蓝图
 
-拟在 `./basic/` 下按自底向上依赖关系构建四个核心 Lean 模块文件：
+拟在 `./basic/Verilog05/` 下统一采用 **`namespace Verilog05`** 命名空间（上层调用方仅需 `import Verilog05.Basic` + `open Verilog05`），按自底向上依赖关系构建四个核心 Lean 模块文件：
 
 ```text
-Layer 1: Basic/Logic4.lean    —— 1-bit 四态值 {0, 1, X, Z} 归纳定义与 IEEE 1364 单比特真值表
+Layer 1: Verilog05/Basic/Logic4.lean  —— 1-bit 四态值 {0, 1, X, Z} 归纳定义与 IEEE 1364 单比特真值表 [已完成]
             │  (双射 toPair / ofPair + 逐位同构桥接定理)
             ▼
-Layer 2: Basic/FourVec.lean   —— w-bit 四态位向量 FourVec w（双平面 BitVec 编码、字面量、拼接/切片/扩展）
+Layer 2: Verilog05/Basic/FourVec.lean —— w-bit 四态位向量 FourVec w / LogicVec w（双平面编码、字面量与按位同构定理）[已完成]
             │
             ▼
-Layer 3: Basic/Ops.lean       —— IEEE 1364-2005 全套四态运算（按位、归约、移位、== vs ===、算术、三目 ?:）
+Layer 3: Verilog05/Basic/Ops.lean     —— 全套 IEEE 1364-2005 四态运算（算术/乘除模、移位、比较、归约、动态 +:/-: 切片）[已完成]
             │
             ▼
-Layer 4: Basic/VVal.lean      —— 带符号标签值 VVal (s : Signedness) (w : Nat) 与上下文位宽自动对齐原语
+Layer 4: Verilog05/Basic/VVal.lean    —— 符号属性 VVal s w、上下文位宽对齐及 integer / genvar / parameter / clog2 [已完成]
+            │
+            ▼  (向上延伸至信号层与逻辑层，统一由 Verilog05/Prelude.lean 导出)
+Signal & Logic: Verilog05/Signal.lean (wire / uwire / tri / reg) + Verilog05/Logic/{Combinational,Sequential}.lean [已完成]
 ```
 
 下面逐层给出拟采用的具体 Lean 4 代码设计。
@@ -47,7 +50,7 @@ Layer 4: Basic/VVal.lean      —— 带符号标签值 VVal (s : Signedness) (w
 - **关键数学性质**：`xz = false` 恰好刻画确定二值态（此时 `val` 即为真实布尔值 `0`/`1`）；`xz = true` 刻画非二值态（`val = false` 为未知态 `X`，`val = true` 为高阻态 `Z`）。**4 种比特组合与 4 种逻辑态构成严格双射，不需要任何额外合法性不变量（Invariant）**！
 
 ```lean
-namespace PPTV2L.Basic
+namespace Verilog05
 
 /-- IEEE 1364-2005 Section 3.1: 1-bit 四态逻辑值 -/
 inductive Logic4 : Type where
@@ -367,10 +370,10 @@ namespace VVal
   ⟨FourVec.add a'.vec b'.vec⟩
 
 end VVal
-end PPTV2L.Basic
+end Verilog05
 ```
 
-同时为方便书写纯同位宽表达式，为 `FourVec w` 和 `VVal s w` 注册标准算术类型类实例（`Add`, `Sub`, `Mul`, `Complement`, `AndOp`, `OrOp`, `Xor`, `OfNat`），使同位宽场景下可直接自然书写 `a + b`、`a &&& b`、`~~~a`。
+同时为方便书写纯同位宽表达式，为 `FourVec w` 和 `VVal s w` 注册标准算术类型类实例（`Add`, `Sub`, `Mul`, `Complement`, `AndOp`, `OrOp`, `XorOp`, `OfNat`），使同位宽场景下可直接自然书写 `a + b`、`a &&& b`、`~~~a`。
 
 ---
 

@@ -1,0 +1,46 @@
+name = "pptv2l"
+version = "0.1.0"
+defaultTargets = ["Verilog05Basic", "MinimalCases", "GoldenCases"]
+
+[[lean_lib]]
+name = "Verilog05Basic"
+srcDir = "basic"
+roots = [
+  "Verilog05.Basic",
+  "Verilog05.Signal",
+  "Verilog05.Logic",
+  "Verilog05.Syntax",
+  "Verilog05.Tactic",
+  "Verilog05.Module",
+  "Verilog05.ParamGen",
+  "Verilog05.Prelude",
+  "Verilog05.BasicDemo"
+]
+
+[[lean_lib]]
+name = "MinimalCases"
+srcDir = "cases/minimal/lean"
+roots = [
+  "MinimalCases.MinCombAlu",
+  "MinimalCases.MinCombLoopGen",
+  "MinimalCases.MinSeqCounter",
+  "MinimalCases.MinSeqAsyncAcc",
+  "MinimalCases.MinHierMac"
+]
+
+[[lean_lib]]
+name = "GoldenCases"
+srcDir = "cases/lean_ref"
+roots = [
+  "GoldenCases.SyncReset",
+  "GoldenCases.ServAligner",
+  "GoldenCases.ServAlu",
+  "GoldenCases.PriorityEncoder",
+  "GoldenCases.ServBufreg",
+  "GoldenCases.AxisFrameLen",
+  "GoldenCases.UartTx",
+  "GoldenCases.UartRx",
+  "GoldenCases.AxisCrosspoint",
+  "GoldenCases.ServCsr",
+  "GoldenCases.CoSimCheck"
+]
