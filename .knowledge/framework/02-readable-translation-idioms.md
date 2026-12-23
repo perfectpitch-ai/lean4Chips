@@ -1,6 +1,16 @@
 # 高可读 Verilog → Lean 4 翻译范式与真实开源 RTL 避坑指南
 
-本文档提炼自 `cases/lean_ref/GoldenCases/` 中 10 个开源流片级 RTL 模块的对译与验证实践，规定了翻译器输出高可读 Lean 4 代码的**标准书写约定**及**六大真实硬件语义避坑准则**。
+本文档提炼自 `cases/lean/ModuleCases/`（自顶向下 `Module` 全栈对译）与 `cases/lean_ref/GoldenCases/`（参考状态机对照模型）中 10 个开源流片级 RTL 模块的对译与验证实践，规定了翻译器输出高可读 Lean 4 代码的**标准书写约定**及**真实硬件语义避坑准则**。
+
+---
+
+## 0. 自顶向下 `Module` 模块级标准骨架（翻译器目标输出形态）
+
+每个 Verilog `module ... endmodule` 统一翻译为一个 **`Module InPorts OutPorts`** 实例，严格自顶向下调用 `Logic` → `Signal` → `Basic`：
+1. **端口信号束保持原名与线网/寄存器身份**：输入端口字段统一声明为 `wire w s`，输出端口按 Verilog 声明严格区分 `output wire [W-1:0] y`（`y : wire W`）与 `output reg q`（`q : reg 1`，如 `serv_csr.v` 中的 `o_new_irq : reg 1`）。
+2. **私有 `reg` 完全封装于 `Module.mk` 闭包内**：模块内部的 `reg` 通过 `always_posedge` / `always_posedge_rst` 构造，绝不外泄到模块公共类型签名中。这使得 `generate if (W == 1) ... else if (W == 4)` 分支内声明局部 `reg` 的参数化模块（如 `serv_bufreg.v`）能够统一封装为**单个参数化 `Module (BufregIn W) (BufregOut W)`**！
+3. **复杂时序块提取具名 `@[simp]` 步进核**：当 `always @(posedge clk)` 涉及多个寄存器与复杂分支时，先提取具名单拍步进函数 `@[simp] def fooSeqNext (inp : FooIn) (t : Nat) (st : FooRegs) : FooRegs`，再在 `Module.mk` 内调用 `let regs := always_posedge (fooSeqNext inp) init`，既保持模块主体清晰可读，又便于任意周期 $t$ 的时序展开与归纳证明。
+4. **内部组合网络与子模块层次例化**：连续赋值一律通过 `assign W S fun t => ...` 构造 `wire W S`；`always @*` 块通过 `always_star`（内部配合 `vfor` / `vif` / `vcasez`）构造组合输出；子模块例化一律通过 `Module.instantiate "u_inst" child_mod { port := portWire W S sig }` 连接（参见 `UartLoopback.lean`）。
 
 ---
 

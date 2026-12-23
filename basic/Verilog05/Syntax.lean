@@ -30,6 +30,30 @@ namespace VVal
     (k : Nat) (old : VVal s w) (rhs : VVal sr 1) : VVal s w :=
   old.updateSlice k 1 rhs
 
+/-- 针对降序非零偏移声明向量（如 `wire [11:4] off_bus`，`declLo = 4`）的常量单比特选择 `off_bus[k]`：
+    无任何依赖类型强转，直接映射到归一化 LSB 偏移 `k - declLo`。 -/
+@[simp] def bitDescOff {s : Signedness} {w : Nat}
+    (declLo k : Nat) (x : VVal s w) : VVal .unsigned 1 :=
+  x.bitConst (k - declLo)
+
+/-- 针对降序非零偏移声明向量（如 `wire [11:4] off_bus`，`declLo = 4`）的常量区间选择 `off_bus[hi:lo]`：
+    位宽为 `hi - lo + 1`，归一化起点为 `lo - declLo`，零类型转换开销。 -/
+@[simp] def sliceDescOff {s : Signedness} {w : Nat}
+    (declLo hi lo : Nat) (x : VVal s w) : VVal .unsigned (hi - lo + 1) :=
+  x.slice (lo - declLo) (hi - lo + 1)
+
+/-- 针对大端升序声明向量（如 `wire [0:7] asc_bus`，`declRight = 7`，其中索引 `0` 为 MSB、索引 `7` 为 LSB）的常量单比特选择 `asc_bus[k]`：
+    按 IEEE 1364-2005 第 4.2.1 节映射到归一化 LSB 偏移 `declRight - k`。 -/
+@[simp] def bitAsc {s : Signedness} {w : Nat}
+    (declRight k : Nat) (x : VVal s w) : VVal .unsigned 1 :=
+  x.bitConst (declRight - k)
+
+/-- 针对大端升序声明向量（如 `wire [0:7] asc_bus`，`declRight = 7`）的常量区间选择 `asc_bus[leftIdx:rightIdx]`（如 `asc_bus[0:3]` 取高 4 位）：
+    位宽为 `rightIdx - leftIdx + 1`，归一化 LSB 起点为 `declRight - rightIdx`，原生兼容 `v05_decide`。 -/
+@[simp] def sliceAsc {s : Signedness} {w : Nat}
+    (declRight leftIdx rightIdx : Nat) (x : VVal s w) : VVal .unsigned (rightIdx - leftIdx + 1) :=
+  x.slice (declRight - rightIdx) (rightIdx - leftIdx + 1)
+
 /-- 提取底层确定值位平面 `BitVec w`（在二值假设 `isTwoState` 下即代表真实硬件二进制值，便于书写简洁规格定理）。 -/
 @[simp] def valOf {s : Signedness} {w : Nat} (x : VVal s w) : BitVec w := x.vec.val
 
@@ -73,11 +97,17 @@ end VVal
 
 /-! ### 2. Verilog-2005 风格 `scoped` 运算符与三目条件语法糖（`open Verilog05` 后自动生效） -/
 
--- 一元逻辑与归约算子
-scoped prefix:75 "!ᵥ"  => VVal.lnot
-scoped prefix:75 "&ᵥ"  => VVal.redAnd
-scoped prefix:75 "|ᵥ"  => VVal.redOr
-scoped prefix:75 "^ᵥ"  => VVal.redXor
+-- 一元逻辑与全套 6 种归约算子（!, &, ~&, |, ~|, ^, ~^）
+scoped prefix:75 "!ᵥ"   => VVal.lnot
+scoped prefix:75 "&ᵥ"   => VVal.redAnd
+scoped prefix:75 "~&ᵥ"  => VVal.redNand
+scoped prefix:75 "|ᵥ"   => VVal.redOr
+scoped prefix:75 "~|ᵥ"  => VVal.redNor
+scoped prefix:75 "^ᵥ"   => VVal.redXor
+scoped prefix:75 "~^ᵥ"  => VVal.redXnor
+
+-- 二元按位同或算子（对照 Verilog `a ~^ b` / `a ^~ b`）
+scoped infixl:58 " ^^^~ " => VVal.bxnor
 
 -- 移位算子（支持左右异构位宽！）
 scoped infixl:65 " <<ᵥ "  => VVal.shl

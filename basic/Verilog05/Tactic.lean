@@ -20,12 +20,12 @@ macro_rules
         try simp only [VVal.ext_iff, FourVec.ext_iff, Prod.mk.injEq] at *
         -- 第 2 步：展开四态算子与 `BitVec.allOnes`，同时显式屏蔽 `ushiftRight_eq'` 等规则，
         -- 防止符号移位 `x >>> y` 被改写为跨越到 `Nat` 域的 `x >>> y.toNat` 而导致 `bv_decide` 无法位爆破
-        simp [BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq'] at *
+        simp [bne, BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq'] at *
         -- 第 3 步：自动将已化简出的二值假设（如 `ax = 0#32`）代入目标，提前消去四态不确定分支
         try subst_vars
         -- 第 4 步：若目标原先为自定义状态结构体等式，在第 2 步展开结构体构造子后再次拆解内层 `VVal`/`FourVec` 等式并化简
         try simp only [VVal.ext_iff, FourVec.ext_iff, Prod.mk.injEq] at *
-        try simp [BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq'] at *
+        try simp [bne, BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq'] at *
         -- 第 5 步：对常量目标直接由 `rfl`/`decide` 闭合；对含符号变量的单/多合取目标调用经内核证书校验的 `bv_decide` 闭合
         first
         | rfl
@@ -36,10 +36,10 @@ macro_rules
     `(tactic| (
         -- 带局部定义展开列表的版本：在受保护的 `simp` 中一并展开模块定义 `$lemmas,*`（避免手写无限制 `dsimp` 破坏异构 `BitVec` 移位）
         try simp only [VVal.ext_iff, FourVec.ext_iff, Prod.mk.injEq] at *
-        simp [BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq', $lemmas,*] at *
+        simp [bne, BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq', $lemmas,*] at *
         try subst_vars
         try simp only [VVal.ext_iff, FourVec.ext_iff, Prod.mk.injEq] at *
-        try simp [BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq', $lemmas,*] at *
+        try simp [bne, BitVec.allOnes, -BitVec.ushiftRight_eq', -BitVec.shiftLeft_eq', -BitVec.sshiftRight_eq', $lemmas,*] at *
         first
         | rfl
         | decide

@@ -94,6 +94,13 @@ instance {s : Signedness} {w : Nat} : ToString (VVal s w) where
   | .unsigned => ⟨rhs.vec.zeroExtend targetW⟩
   | .signed   => ⟨rhs.vec.signExtend targetW⟩
 
+/-- 同位宽、同符号下的连续赋值转换 `assignTo w s x` 严格为恒等映射
+    （在证明中自动消去同宽 `assign` 与 `portWire` 产生的无损扩展包装，避免多层组合线网叠加冗余 `setWidth`）。 -/
+@[simp] theorem assignTo_self {s : Signedness} {w : Nat} (x : VVal s w) :
+    VVal.assignTo w s x = x := by
+  rcases x with ⟨⟨v, xz⟩⟩
+  cases s <;> simp [assignTo, FourVec.zeroExtend, FourVec.signExtend]
+
 /-! ### 3. 同类型算术与按位运算符实例（依据 `Signedness` 自动选择有符号/无符号乘除模与右移） -/
 
 @[simp] def bnot {s : Signedness} {w : Nat} (a : VVal s w) : VVal s w := ⟨a.vec.bnot⟩
@@ -232,6 +239,16 @@ instance {s₁ s₂ : Signedness} {n m : Nat} :
 @[simp] def updatePlusSlice {s sb sr : Signedness} {w m : Nat}
     (len : Nat) (old : VVal s w) (base : VVal sb m) (rhs : VVal sr len) : VVal s w :=
   ⟨FourVec.updatePlusSlice len old.vec base.vec rhs.vec⟩
+
+/-- 动态 `-:` 局部切片覆写 `old[base -: len] = rhs`。 -/
+@[simp] def updateMinusSlice {s sb sr : Signedness} {w m : Nat}
+    (len : Nat) (old : VVal s w) (base : VVal sb m) (rhs : VVal sr len) : VVal s w :=
+  ⟨FourVec.updateMinusSlice len old.vec base.vec rhs.vec⟩
+
+/-- 动态索引单比特覆写 `old[idx] = bitVal`（当 `idx` 越界时保持原值，含 `'bx` 时整条污染为 `'bx`）。 -/
+@[simp] def updateDynBit {s si sr : Signedness} {w m : Nat}
+    (old : VVal s w) (idx : VVal si m) (rhs : VVal sr 1) : VVal s w :=
+  updatePlusSlice 1 old idx rhs
 
 /-- 一元归约与逻辑算子（结果均为 1-bit `.unsigned`）。 -/
 @[simp] def redAnd  {s : Signedness} {w : Nat} (a : VVal s w) : VVal .unsigned 1 := ⟨a.vec.redAnd⟩

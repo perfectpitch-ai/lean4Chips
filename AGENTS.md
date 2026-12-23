@@ -39,12 +39,12 @@
 | [`./README.md`](./README.md) | 项目简介与本机开发环境（Miniconda Python 3.10、`iverilog 12.0`、`Lean 4.37.0`）部署指南。 |
 | [`./plans.md`](./plans.md) | **现行全局研发计划**：Phase 0–6 `Verilog2Lean` 语义底座构建与核验实施路线图。 |
 | [`./lean-toolchain`](./lean-toolchain) | 锁定当前工程使用的 Lean 4 编译器版本（`leanprover/lean4:v4.37.0`）。 |
-| [`./lakefile.toml`](./lakefile.toml) | Lean 4 Lake 顶层构建配置（包含核心底座库 `Verilog05Basic`、极简对照验证集 `MinimalCases` 与 10 个黄金开源参考验证集 `GoldenCases`）。 |
+| [`./lakefile.toml`](./lakefile.toml) | Lean 4 Lake 顶层构建配置（包含核心底座库 `Verilog05Basic`、极简对照集 `MinimalCases`、黄金参照集 `GoldenCases`、全框架自顶向下 `Module` 验证集 `ModuleCases` 以及极端语法压力测试集 `SyntaxTests`）。 |
 
 ### 3.2 一级子目录链条索引
 | 子目录路径 | 子目录入口 | 目录作用概要（详细内容与规范链接请进入子目录查阅） |
 | :--- | :--- | :--- |
 | [`./.knowledge/`](./.knowledge/) | [`./.knowledge/AGENTS.md`](./.knowledge/AGENTS.md) | **领域规范与知识内核总目录**：下辖 `verilog/`（Verilog-2005 / SV 标准链接与求值语义）、`lean4/`（指定版本 Lean 4 规范查询、教材链接、`BitVec` 与证明自动化手册）、`mapping/`（双边语义映射、过程块规约与预处理/Elaboration 边界）及 `framework/`（已落盘的 `Verilog05` 底座架构、高可读翻译范式与 `v05_decide` 证明手册）。 |
 | [`./basic/`](./basic/) | [`./basic/AGENTS.md`](./basic/AGENTS.md) | **`Verilog05` 核心语义底座库（Lake 目标 `Verilog05Basic`）**：完整涵盖四态数据与全套运算符（`Basic`）、原名离散周期信号流 `wire`/`uwire`/`tri`/`reg`（`Signal`）、组合与时序逻辑（`Logic`）、模块嵌套与端口适配（`Module`）、参数与生成块（`ParamGen`）、高可读 Verilog 语法记号（`Syntax`）及一键自动证明策略 `v05_decide`（`Tactic` / `Prelude`）。 |
-| [`./cases/`](./cases/) | [`./cases/AGENTS.md`](./cases/AGENTS.md) | **基准测试与形式化对照验证用例库**：下辖 `verilog/`（Phase 0 10 个开源可综合 `.v` 黄金用例）、`minimal/`（5 组极简组合/时序/层次嵌套 `.v ↔ .lean` 对照模块）及 `lean_ref/`（Lake 目标 `GoldenCases`：全部 10 个开源黄金模块的高可读 Lean 4 对译、零 `sorry` 功能规格定理证明与 `iverilog` 互锁联合仿真）。 |
+| [`./cases/`](./cases/) | [`./cases/AGENTS.md`](./cases/AGENTS.md) | **基准测试与形式化对照验证用例库**：下辖 `verilog/`（Phase 0 10 个开源可综合 `.v` 黄金用例）、`minimal/`（5 组极简 `.v ↔ .lean` 对照模块）、`lean_ref/`（`GoldenCases` 参照集与 `iverilog` 联合仿真）、`lean/`（Lake 目标 `ModuleCases`：全部 10 个开源 RTL 模块及嵌套环回的全栈 `Module` 验证）以及 **`syntax_tests/`（Lake 目标 `SyntaxTests`：6 组专门覆盖极端 Verilog-2005 语法特性的压力测试 `.v ↔ .lean` 模块、形式化证明与双栏逐句对照网页）**。 |
 | [`./tranx/`](./tranx/) | [`./tranx/AGENTS.md`](./tranx/AGENTS.md) | **自动化翻译器引擎目录**：收录对平级参考仓库 `~/sparkle` 与国内外相关工具/论文的源码级调研对比，以及 `slang/pyslang → V2L-HIR/SIR → Verilog05 Lean + CoSim` 自动化翻译器架构与分阶段实施计划（[`./tranx/plans.md`](./tranx/plans.md)）。 |

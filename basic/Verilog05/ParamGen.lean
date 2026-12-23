@@ -15,6 +15,12 @@ namespace Verilog05
 @[simp] def generateIf {α : Type} (cond : Bool) (thenBranch elseBranch : α) : α :=
   if cond then thenBranch else elseBranch
 
+/-- 编译期多分支生成选择 `generate case (PARAM) ... endcase`。 -/
+@[simp] def generateCase {κ α : Type} [BEq κ] (sel : κ) : List (κ × α) → α → α
+  | [], defaultBranch => defaultBranch
+  | (k, branch) :: rest, defaultBranch =>
+    if sel == k then branch else generateCase sel rest defaultBranch
+
 /-- 解包定长硬件数组 `UnpackedArray N α`（对应 Verilog 二维线网/寄存器组 `wire [W-1:0] stage [0:N-1]`），
     底层使用全函数 `Nat → α` 表达，便于无越界证明负担地进行编译期 `generate for` 逐级递推构造，
     并在具体索引下由 `simp` 直接归约消去函数抽象！ -/

@@ -15,7 +15,7 @@
 | **Phase 1：四态数据与运算层** | `Verilog05.Basic.Logic4`<br>`Verilog05.Basic.FourVec`<br>`Verilog05.Basic.Ops`<br>`Verilog05.Basic.VVal` | 1-bit 四态 `{0,1,x,z}`、双 `BitVec w` 位平面 `FourVec w`、全套 IEEE 1364-2005 四态算术/逻辑/比较/移位/`+:`/`-:` 切片、带符号性 `VVal s w`，以及原名类型 `integer`、`genvar`、`parameter`、`localparam`、`clog2`。 |
 | **Phase 2：时序信号类型层** | `Verilog05.Signal` | `Signal α := Nat → α`（周期索引离散流），保留原名的 `wire w s`、`uwire w s`、`tri w s`、`reg w s`、`integer_reg`，逐拍提升算子与 ASCII 波形采样器 `Signal.renderWaveTable`。 |
 | **Phase 3：组合与时序逻辑层** | `Verilog05.Logic.Combinational`<br>`Verilog05.Logic.Sequential` | 不改周期的 `assign`、`always_star`/`always_comb`、`MuxMergeable`、`vif`、`vcase`、`vcasez`、`vfor`（`integer`）、`generateFor`/`generateFold`（`genvar`）、`triBus`；改周期（`t ↦ t+1`）的 `HasInitX`（上电默认 `'bx`）、`always_posedge`/`negedge`、`always_posedge_rst`/`rstn`、`RegMem` 及 `always_posedge_invariant`。 |
-| **Phase 4：模块与层次化嵌套层** | `Verilog05.Module` | `VModule I S O`（含 `init`, `eval`, `step`, `out`, `stateStream`, `run`, `compose`, `simulate`, `invariant`）、解耦假组合环的 `MooreModule`、遵循 IEEE 1364 第 12.3.3 节隐式连续赋值扩展规则的 `portConn`。 |
+| **Phase 4：模块与层次化嵌套层** | `Verilog05.Module` | 顶层信号级模块 **`Module InPorts OutPorts`**（自顶向下串联 `Logic` → `Signal` → `Basic`：端口结构体直接持有 `wire` / `reg`，通过 `Module.instantiate` 层次化例化、通过 `portWire` 调用 `assign` 完成信号级端口转换，内部寄存器完全封装）；同时保留单拍状态机结构 `VModule I S O`、`MooreModule` 与值级 `portConn` 供 `GoldenCases` 对照。 |
 | **Phase 5 & 优化层：参数生成、可读语法与自动证明** | `Verilog05.ParamGen`<br>`Verilog05.Syntax`<br>`Verilog05.Tactic` | `vpow`、`generateIf`、`UnpackedArray`；Verilog 原生风格 `scoped` 记号（`c ?ᵥ t : f`、`x⟦hi : lo⟧`、`x⟦k⟧`、`x⟦base +: w⟧`、`==ᵥ`、`&&ᵥ` 等、`repBit`、`splitHiLo`、`add3Ctx`）；四态硬件一键 SAT 证明策略 `v05_decide`。 |
 
 ---
@@ -61,8 +61,12 @@
   - `clog2 (n : Nat) : Nat`、`vpow (base exp : Nat) : Nat`
 - **信号级原名类型**（`Signal α := Nat → α`）：
   - `wire w s`、`uwire w s`、`tri w s`、`reg w s`、`integer_reg`
-- **模块级标准结构**（`VModule I S O`）：
+- **模块级顶层标准结构**（`Module InPorts OutPorts`，自顶向下串联全栈底座）：
+  - 端口束定义：`structure FooIn` / `structure FooOut` 的每个字段均为原名信号（`wire w s` / `reg w s`，直接保留 Verilog 中 `output wire` 与 `output reg` 的类型区分！）
+  - 模块构造：`def foo : Module FooIn FooOut := Module.mk fun inp => ...`（内部私有 `reg` 通过 `always_posedge` / `always_posedge_rst` 封闭在闭包内，内部组合网络通过 `assign` / `always_star` 构造为 `wire`）
+  - 子模块例化：`let sub_o := Module.instantiate "u_sub" child_mod { port := portWire W S actual_sig }`（`portWire` 底层直接调用 `assign W S` 完成信号级位宽扩展/截断与符号重标）
+- **单拍状态机对照结构**（`VModule I S O`，用于 `GoldenCases` 参考模型）：
   - 纯组合模块：`VModule.mkComb (combFn : I → O) : VModule I Unit O`（`State = Unit`）
   - 时序模块：`VModule.mkSeq [HasInitX S] (evalFn : S → I → S × O) : VModule I S O`（或显式指定声明初值 `{ init := ..., eval := ... }`）
-  - 信号流投射：`m.run : Signal I → Signal O`（满足“模块也是信号到信号的映射函数”）
-  - 子模块例化：`let (next_sub, sub_out) := child.eval s.sub { port := portConn W S actual }`
+  - 信号流投射：`m.run : Signal I → Signal O`
+  - 值级子模块例化：`let (next_sub, sub_out) := child.eval s.sub { port := portConn W S actual }`

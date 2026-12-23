@@ -1,6 +1,6 @@
 name = "pptv2l"
 version = "0.1.0"
-defaultTargets = ["Verilog05Basic", "MinimalCases", "GoldenCases"]
+defaultTargets = ["Verilog05Basic", "MinimalCases", "GoldenCases", "ModuleCases", "SyntaxTests"]
 
 [[lean_lib]]
 name = "Verilog05Basic"
@@ -43,4 +43,34 @@ roots = [
   "GoldenCases.AxisCrosspoint",
   "GoldenCases.ServCsr",
   "GoldenCases.CoSimCheck"
+]
+
+[[lean_lib]]
+name = "ModuleCases"
+srcDir = "cases/lean"
+roots = [
+  "ModuleCases.SyncReset",
+  "ModuleCases.ServAligner",
+  "ModuleCases.ServAlu",
+  "ModuleCases.PriorityEncoder",
+  "ModuleCases.ServBufreg",
+  "ModuleCases.AxisFrameLen",
+  "ModuleCases.UartTx",
+  "ModuleCases.UartRx",
+  "ModuleCases.UartLoopback",
+  "ModuleCases.AxisCrosspoint",
+  "ModuleCases.ServCsr"
+]
+
+
+[[lean_lib]]
+name = "SyntaxTests"
+srcDir = "cases/syntax_tests/lean"
+roots = [
+  "SyntaxTests.St01LexicalDeclAndRanges",
+  "SyntaxTests.St02ExprSignedCtxAndSlices",
+  "SyntaxTests.St03ProcCasesLoopsAndFuncs",
+  "SyntaxTests.St04SeqClocksResetsAndBeacon",
+  "SyntaxTests.St05Mem2dAndTribus",
+  "SyntaxTests.St06GenerateAndPortAdaptTop"
 ]

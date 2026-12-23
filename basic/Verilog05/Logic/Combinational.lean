@@ -128,6 +128,23 @@ theorem assign_same_cycle {sr : Signedness} {wr : Nat}
   let selAligned := (sel.resizeInCtx cs cw).vec
   vcasezGo cs selAligned branches defaultVal
 
+/-- Verilog `casex (sel)` 带 `x`/`z`/`?` 双侧通配掩码的有序优先级多路分支（同样采用字段级 `bmux`，原生兼容 `bv_decide`）。 -/
+@[simp] def vcasexGo {sp : Signedness} {cw wp : Nat} {α : Type} [MuxMergeable α]
+    (cs : Signedness) (selAligned : FourVec cw) : List (VVal sp wp × α) → α → α
+  | [], defaultVal => defaultVal
+  | (pat, val) :: rest, defaultVal =>
+    let patAligned := (pat.resizeInCtx cs cw).vec
+    MuxMergeable.bmux (FourVec.casexMatch selAligned patAligned) val (vcasexGo cs selAligned rest defaultVal)
+
+@[simp] def vcasex {ss sp : Signedness} {ws wp : Nat} {α : Type} [MuxMergeable α]
+    (sel : VVal ss ws)
+    (branches : List (VVal sp wp × α))
+    (defaultVal : α) : α :=
+  let cs := VVal.combineSign ss sp
+  let cw := FourVec.maxW ws wp
+  let selAligned := (sel.resizeInCtx cs cw).vec
+  vcasexGo cs selAligned branches defaultVal
+
 /-- 过程块内有界静态 `for` 循环展开辅助递归（索引自动编码为 32 位有符号四态 `integer`！）。 -/
 @[simp] def vforAux {σ : Type} (start : Int) (step : Int) : Nat → σ → (integer → σ → σ) → σ
   | 0,     acc, _    => acc
@@ -142,6 +159,11 @@ theorem assign_same_cycle {sr : Signedness} {wr : Nat}
     (count : Nat) (init : σ) (body : integer → σ → σ)
     (start : Int := 0) (step : Int := 1) : σ :=
   vforAux start step count init body
+
+/-- Verilog 过程块静态有界 `repeat (count) begin ... end` 循环展开原语。 -/
+@[simp] def vrepeat {σ : Type} : Nat → σ → (σ → σ) → σ
+  | 0,     acc, _    => acc
+  | k + 1, acc, body => vrepeat k (body acc) body
 
 /-- Verilog `generate for (genvar g = 0; g < count; g = g + 1)` 结构生成迭代辅助函数（循环变量 `g : genvar`）。 -/
 @[simp] def generateForAux {α : Type} (start : genvar) : Nat → (genvar → α) → List α

@@ -55,5 +55,13 @@ theorem alu_spec (s : MyState) (inp : MyIn)
 ### 模板 B：多拍流水线 / 跨周期协议事务端到端证明（如 `ServAligner`、`AxisCrosspoint`、`UartTx`/`UartRx`）
 直接利用 `let (s1, o1) := m.eval s0 inp0`、`let (s2, o2) := m.eval s1 inp1` 串联展开 $K$ 拍状态演化，对任意符号化输入数据包与路由选择字调用 `v05_decide [m]` 一键证明跨周期重组或路由等价性。
 
-### 模板 C：无限时钟周期全局安全不变式归纳证明（`VModule.invariant`）
-对于任意周期 $t \ge t_0$ 的全局安全性质，调用 `VModule.invariant m inp Inv Post t₀ h_base h_step`，将无限时域验证归约为 `h_base`（复位后初始态满足 `Inv`）与 `h_step`（单拍 `m.eval` 保持 `Inv` 并推出 `Post`），其中 `h_base` 与 `h_step` 各自均可由 `v05_decide [m]` 闭合！
+### 模板 C：无限时钟周期全局安全不变式归纳证明（`VModule.invariant` / `always_posedge_invariant`）
+对于任意周期 $t \ge t_0$ 的全局安全性质，调用 `VModule.invariant`（状态机层）或 `always_posedge_invariant`（`Module` 信号层），将无限时域验证归约为 `h_base`（复位后初始态满足 `Inv`）与 `h_step`（单拍演化保持 `Inv` 并推出 `Post`），其中 `h_base` 与 `h_step` 各自均可由 `v05_decide` 闭合！
+
+### 模板 D：自顶向下 `Module InPorts OutPorts` 任意周期 $t$ 黑盒端口时序定理与黄金模型全周期等价证明
+1. **任意周期 $t : \text{Nat}$ 黑盒端口时序性质**（不暴露内部寄存器）：
+   - 对单拍或短流水线（如 `SyncReset`、`ServAligner`、`AxisCrosspoint`），直接对 `(my_mod inp).out_port (t + k)` 用 `simp only [Module.instantiate, my_mod, assign, always_posedge, VVal.assignTo_self]` 展开 $k$ 拍，泛化第 $t$ 拍信号值后调用 `v05_decide`。
+   - 对含大型 `MuxMergeable` 寄存器组（如 9 寄存器 `UartRxState`）的多拍时序（$t \to t+3$），采用**逐拍快照折叠**（依次 `have h1 : regs (t + 1) = ...`、`have h2 : regs (t + 2) = ...`），让第 $t$ 拍复位收敛后的常量立即化简，避免 3 层符号化 `MuxMergeable` 树爆炸。
+2. **与 `GoldenCases` 状态机模型的无限时域（$\forall t : \text{Nat}$）强等价证明**：
+   - 先对 `t` 做数学归纳法（`induction t with | zero => rfl | succ n ih => ...`），证明内部 `always_posedge (fooSeqNext inp) init t` 与 `(GoldenCases.foo.stateStream gInp t)` 在任意周期逐寄存器相等；
+   - 再重写 `rw [h_st t]` 并 `simp only [assign, VVal.assignTo_self]`（利用 `@[simp] theorem VVal.assignTo_self` 自动消去同宽 `assign` 的冗余恒等扩展），即可证得所有输出 `wire`/`reg` 在 $\forall t : \text{Nat}$ 上完全一致。

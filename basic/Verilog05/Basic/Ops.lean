@@ -112,6 +112,12 @@ namespace FourVec
   -- 在所有 `care` 位上，要求 `val` 平面与 `xz` 平面同时逐位完全一致
   (((sel.val ^^^ pat.val) &&& care) == 0#w) && (((sel.xz ^^^ pat.xz) &&& care) == 0#w)
 
+/-- IEEE 1364-2005 第 9.5.1 节：`casex` 分支匹配判定（返回 `Bool`）：
+    任何在 `sel` 或 `pat` 中为 `x` 或 `z`（即 `xz = 1`，含 `?`）的位均视作不关心位，仅比较双方均为确定二值的位。 -/
+@[simp] def casexMatch {w : Nat} (sel pat : FourVec w) : Bool :=
+  let care := ~~~(sel.xz ||| pat.xz)
+  ((sel.val ^^^ pat.val) &&& care) == 0#w
+
 /-- 无符号小于（`a < b`）：任一端含 `x`/`z` 位时按 IEEE 1364-2005 第 5.1.7 节返回 `1'bx`。 -/
 @[simp] def ult {w : Nat} (a b : FourVec w) : FourVec 1 :=
   let clean : Bool := (a.xz ||| b.xz) == 0#w
@@ -316,6 +322,22 @@ instance {w : Nat} : Mul (FourVec w) := ⟨mul⟩
   let nextXz    : BitVec w := (old.xz  &&& clear) ||| (((rhs.xz.zeroExtend  w) <<< base.val) &&& mask)
   { val := bif baseClean then nextVal else 0#w,
     xz  := bif baseClean then nextXz  else BitVec.allOnes w }
+
+/-- 动态 `-:` 区间覆写（对应过程块内 `old[base -: len] = rhs`，更新 `[base : base - (len - 1)]`）：
+    通过低位前置 `lowPad = len - 1` 个辅助对齐位做左移掩码覆写后再截取高 `w` 位，精确处理低位下溢截断与高位越界忽略；
+    当 `base` 含 `x`/`z` 时保守将整条目标向量污染为 `allX w`。 -/
+@[simp] def updateMinusSlice {w m : Nat} (len : Nat) (old : FourVec w) (base : FourVec m) (rhs : FourVec len) : FourVec w :=
+  let baseClean : Bool := base.xz == 0#m
+  let lowPad    : Nat  := len - 1
+  let extW      : Nat  := w + lowPad
+  let oldPadVal : BitVec extW := (old.val.zeroExtend extW) <<< lowPad
+  let oldPadXz  : BitVec extW := (old.xz.zeroExtend  extW) <<< lowPad
+  let mask      : BitVec extW := ((BitVec.allOnes len).zeroExtend extW) <<< base.val
+  let clear     : BitVec extW := ~~~mask
+  let updVal    : BitVec extW := (oldPadVal &&& clear) ||| (((rhs.val.zeroExtend extW) <<< base.val) &&& mask)
+  let updXz     : BitVec extW := (oldPadXz  &&& clear) ||| (((rhs.xz.zeroExtend  extW) <<< base.val) &&& mask)
+  { val := bif baseClean then updVal.extractLsb' lowPad w else 0#w,
+    xz  := bif baseClean then updXz.extractLsb'  lowPad w else BitVec.allOnes w }
 
 end FourVec
 end Verilog05
