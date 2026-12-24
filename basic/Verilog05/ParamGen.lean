@@ -2,7 +2,7 @@
   Verilog05.ParamGen
   第 5 阶段（Parameter & Generate Layer）：
   提供面向参数化 IP、常量幂运算（`2**LEVELS`）、二维解包线网/寄存器数组（`wire [W-1:0] arr [0:N-1]`）
-  以及 `generate if / for` 结构的简洁组合子。
+  以及 `generate if / case` 结构的简洁组合子（`generate for` 见 `Verilog05.Logic.Combinational`）。
 -/
 import Verilog05.Module
 

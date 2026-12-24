@@ -2,6 +2,9 @@
 .lake/
 build/
 
+# Local code review workspace
+.review/
+
 # Verilog simulation artifacts
 *.vvp
 *.vcd

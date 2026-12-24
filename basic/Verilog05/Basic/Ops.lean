@@ -2,7 +2,7 @@
   Verilog05.Basic.Ops
   完整实现 IEEE Std 1364-2005 第 5 章的四态向量运算集：
   - 一元归约（&, ~&, |, ~|, ^, ~^）与逻辑运算（!, &&, ||）
-  - 相等比较（==, !=, ===, !==, casez 通配匹配）与关系比较（无符号/有符号 <, <=, >, >=）
+  - 相等比较（==, !=, ===, !==, casez/casex 通配匹配）与关系比较（无符号/有符号 <, <=, >, >=）
   - 逻辑与算术移位（<<, >>, >>>）
   - 二补数算术（+, -, *, /, %，严格满足 X/Z 全向量传染、除零产 X 与 srem 向零截断取余）
   - 四态条件选择（cond ? t : f）
@@ -78,7 +78,7 @@ namespace FourVec
 @[simp] def lor {w₁ w₂ : Nat} (a : FourVec w₁) (b : FourVec w₂) : FourVec 1 :=
   bor (redOr a) (redOr b)
 
-/-! ### 2. 相等比较、全等比较、`casez` 匹配与关系大小比较 -/
+/-! ### 2. 相等比较、全等比较、`casez`/`casex` 匹配与关系大小比较 -/
 
 /-- IEEE 1364-2005 第 5.1.8 节：逻辑相等（`a == b`）。
     若存在任一双方均为二值且不相等的位，返回确定 `1'b0`；全二值且相等返回 `1'b1`；否则返回 `1'bx`。 -/
@@ -313,7 +313,7 @@ instance {w : Nat} : Mul (FourVec w) := ⟨mul⟩
 /-- 动态 `+:` 区间覆写（对应过程块内 `old[base +: len] = rhs`）：
     当 `base` 为确定二值时按位掩码精确更新目标窗口；当 `base` 含 `x`/`z` 时保守将整条目标向量置为 `allX w`。 -/
 @[simp] def updatePlusSlice {w m : Nat} (len : Nat) (old : FourVec w) (base : FourVec m) (rhs : FourVec len) : FourVec w :=
-  -- 检查动态写地址是否不含 `x`/`z`（若写索引未知，硬件无法确定哪一段被改写，按保守语义整条寄存器污染为全 `'bx`）
+  -- 检查动态写地址是否不含 `x`/`z`（若写索引未知，硬件无法确定哪一段被改写，,按保守语义整条寄存器污染为全 `'bx`）
   let baseClean : Bool := base.xz == 0#m
   -- 将宽度 `len` 的窗口掩码与待写入数据同步左移 `base.val` 位（若 `base ≥ w`，移出位自动消失，`clear` 全 `1` 保持原值不越界写坏）
   let mask      : BitVec w := ((BitVec.allOnes len).zeroExtend w) <<< base.val
@@ -327,17 +327,99 @@ instance {w : Nat} : Mul (FourVec w) := ⟨mul⟩
     通过低位前置 `lowPad = len - 1` 个辅助对齐位做左移掩码覆写后再截取高 `w` 位，精确处理低位下溢截断与高位越界忽略；
     当 `base` 含 `x`/`z` 时保守将整条目标向量污染为 `allX w`。 -/
 @[simp] def updateMinusSlice {w m : Nat} (len : Nat) (old : FourVec w) (base : FourVec m) (rhs : FourVec len) : FourVec w :=
+  -- 检查动态写索引是否不含 `x`/`z`（若索引未知则整条目标向量保守置为全 `'bx`）
   let baseClean : Bool := base.xz == 0#m
+  -- 在原向量低位侧前置 `lowPad = len - 1` 个辅助对齐位，使 `base - (len - 1)` 平移为非负左移量 `base.val`
   let lowPad    : Nat  := len - 1
   let extW      : Nat  := w + lowPad
   let oldPadVal : BitVec extW := (old.val.zeroExtend extW) <<< lowPad
   let oldPadXz  : BitVec extW := (old.xz.zeroExtend  extW) <<< lowPad
+  -- 在扩展宽度 `extW` 上构造目标窗口掩码并执行双平面读-改-写（低位下溢落入 `[0, lowPad)`，高位上溢自然移出 `extW`）
   let mask      : BitVec extW := ((BitVec.allOnes len).zeroExtend extW) <<< base.val
   let clear     : BitVec extW := ~~~mask
   let updVal    : BitVec extW := (oldPadVal &&& clear) ||| (((rhs.val.zeroExtend extW) <<< base.val) &&& mask)
   let updXz     : BitVec extW := (oldPadXz  &&& clear) ||| (((rhs.xz.zeroExtend  extW) <<< base.val) &&& mask)
+  -- 剥离低位 `lowPad` 个辅助位，还原出高 `w` 位真实寄存器更新结果
   { val := bif baseClean then updVal.extractLsb' lowPad w else 0#w,
     xz  := bif baseClean then updXz.extractLsb'  lowPad w else BitVec.allOnes w }
+
+/-- 有符号动态递增部分选择 `a[signed_base +: len]`（遵循 IEEE 1364-2005 第 5.2.1 节有符号索引越界语义）：
+    - 当 `signed_base < 0` 或越出 `w` 上界时，所有落在 `[0, w)` 之外的位精确填充 `'bx`（绝不将负数二补数误作大正数访问高位！）；
+    - 纯 `BitVec` 符号扩展与前置哨兵移位实现，零 `.toNat` 开销，100% 兼容 `bv_decide`。 -/
+@[simp] def extractPlusSliceSigned {w m : Nat} (len : Nat) (a : FourVec w) (base : FourVec m) : FourVec len :=
+  let lowPad  : Nat := len - 1
+  let preW    : Nat := w + lowPad
+  -- 多留 1 位符号裕量，确保 `base.val.signExtend cmpW + lowPad` 在二补数下绝不发生有符号溢出
+  let cmpW    : Nat := maxW m (Nat.log2 (preW + 1) + 2) + 1
+  let shBase  : BitVec cmpW := base.val.signExtend cmpW + BitVec.ofNat cmpW lowPad
+  -- `-lowPad ≤ signed(base) < w` 当且仅当无溢出平移值 `shBase` 作为无符号数满足 `0 ≤ shBase < preW`
+  let inBound : Bool := (base.xz == 0#m) && (shBase.ult (BitVec.ofNat cmpW preW))
+  let padW    : Nat := preW + len
+  let valPad  : BitVec padW := (a.val.zeroExtend padW) <<< lowPad
+  let lowMask : BitVec padW := (BitVec.allOnes lowPad).zeroExtend padW
+  let hiMask  : BitVec padW := ((BitVec.allOnes len).zeroExtend padW) <<< preW
+  let xzPad   : BitVec padW := ((a.xz.zeroExtend padW) <<< lowPad) ||| lowMask ||| hiMask
+  let valSlice : BitVec len := (valPad >>> shBase).zeroExtend len
+  let xzSlice  : BitVec len := (xzPad  >>> shBase).zeroExtend len
+  { val := bif inBound then valSlice else 0#len,
+    xz  := bif inBound then xzSlice  else BitVec.allOnes len }
+
+/-- 有符号动态单比特读取 `a[signed_idx]`（当 `signed_idx < 0`、`≥ w` 或含 `x`/`z` 时严格返回 `1'bx`）。 -/
+@[simp] def selectBitSigned {w m : Nat} (a : FourVec w) (idx : FourVec m) : FourVec 1 :=
+  extractPlusSliceSigned 1 a idx
+
+/-- 有符号动态递减部分选择 `a[signed_base -: len]`（提取 `[signed_base : signed_base - (len - 1)]`）：
+    低位前置 `lowPad = len - 1` 个哨兵 `'bx'` 位后，起始位置 `signed_base - lowPad` 直接对应 `base.val.signExtend cmpW`。 -/
+@[simp] def extractMinusSliceSigned {w m : Nat} (len : Nat) (a : FourVec w) (base : FourVec m) : FourVec len :=
+  let lowPad  : Nat := len - 1
+  let preW    : Nat := w + lowPad
+  let cmpW    : Nat := maxW m (Nat.log2 (preW + 1) + 2) + 1
+  let bExt    : BitVec cmpW := base.val.signExtend cmpW
+  let inBound : Bool := (base.xz == 0#m) && (bExt.ult (BitVec.ofNat cmpW preW))
+  let padW    : Nat := preW + len
+  let valPad  : BitVec padW := (a.val.zeroExtend padW) <<< lowPad
+  let lowMask : BitVec padW := (BitVec.allOnes lowPad).zeroExtend padW
+  let hiMask  : BitVec padW := ((BitVec.allOnes len).zeroExtend padW) <<< preW
+  let xzPad   : BitVec padW := ((a.xz.zeroExtend padW) <<< lowPad) ||| lowMask ||| hiMask
+  let valSlice : BitVec len := (valPad >>> bExt).zeroExtend len
+  let xzSlice  : BitVec len := (xzPad  >>> bExt).zeroExtend len
+  { val := bif inBound then valSlice else 0#len,
+    xz  := bif inBound then xzSlice  else BitVec.allOnes len }
+
+/-- 有符号动态 `+:` 区间覆写 `old[signed_base +: len] = rhs`：
+    负越界与正越界位均被安全裁切忽略（绝不误写高位），`base` 含 `x`/`z` 时整条目标向量污染为 `allX w`。 -/
+@[simp] def updatePlusSliceSigned {w m : Nat} (len : Nat) (old : FourVec w) (base : FourVec m) (rhs : FourVec len) : FourVec w :=
+  let baseClean : Bool := base.xz == 0#m
+  let lowPad    : Nat  := len - 1
+  let extW      : Nat  := w + lowPad
+  let cmpW      : Nat  := maxW m (Nat.log2 (extW + 1) + 2) + 1
+  let shBase    : BitVec cmpW := base.val.signExtend cmpW + BitVec.ofNat cmpW lowPad
+  let inWindow  : Bool := shBase.ult (BitVec.ofNat cmpW extW)
+  let oldPadVal : BitVec extW := (old.val.zeroExtend extW) <<< lowPad
+  let oldPadXz  : BitVec extW := (old.xz.zeroExtend  extW) <<< lowPad
+  let mask      : BitVec extW := ((BitVec.allOnes len).zeroExtend extW) <<< shBase
+  let clear     : BitVec extW := ~~~mask
+  let updVal    : BitVec extW := (oldPadVal &&& clear) ||| (((rhs.val.zeroExtend extW) <<< shBase) &&& mask)
+  let updXz     : BitVec extW := (oldPadXz  &&& clear) ||| (((rhs.xz.zeroExtend  extW) <<< shBase) &&& mask)
+  { val := bif baseClean then (bif inWindow then updVal.extractLsb' lowPad w else old.val) else 0#w,
+    xz  := bif baseClean then (bif inWindow then updXz.extractLsb'  lowPad w else old.xz)  else BitVec.allOnes w }
+
+/-- 有符号动态 `-:` 区间覆写 `old[signed_base -: len] = rhs`。 -/
+@[simp] def updateMinusSliceSigned {w m : Nat} (len : Nat) (old : FourVec w) (base : FourVec m) (rhs : FourVec len) : FourVec w :=
+  let baseClean : Bool := base.xz == 0#m
+  let lowPad    : Nat  := len - 1
+  let extW      : Nat  := w + lowPad
+  let cmpW      : Nat  := maxW m (Nat.log2 (extW + 1) + 2) + 1
+  let bExt      : BitVec cmpW := base.val.signExtend cmpW
+  let inWindow  : Bool := bExt.ult (BitVec.ofNat cmpW extW)
+  let oldPadVal : BitVec extW := (old.val.zeroExtend extW) <<< lowPad
+  let oldPadXz  : BitVec extW := (old.xz.zeroExtend  extW) <<< lowPad
+  let mask      : BitVec extW := ((BitVec.allOnes len).zeroExtend extW) <<< bExt
+  let clear     : BitVec extW := ~~~mask
+  let updVal    : BitVec extW := (oldPadVal &&& clear) ||| (((rhs.val.zeroExtend extW) <<< bExt) &&& mask)
+  let updXz     : BitVec extW := (oldPadXz  &&& clear) ||| (((rhs.xz.zeroExtend  extW) <<< bExt) &&& mask)
+  { val := bif baseClean then (bif inWindow then updVal.extractLsb' lowPad w else old.val) else 0#w,
+    xz  := bif baseClean then (bif inWindow then updXz.extractLsb'  lowPad w else old.xz)  else BitVec.allOnes w }
 
 end FourVec
 end Verilog05

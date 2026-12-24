@@ -1,6 +1,6 @@
 /-
   Verilog05.Basic.Logic4
-  依据 IEEE Std 1364-2005 第 3.1 与 5.1 节：
+  依据 IEEE Std 1364-2005 第 4.1 与 5.1.10 节：
   定义 1-bit 四态逻辑值 {0, 1, x, z} 及其标准单比特门级真值表原语。
 -/
 
@@ -53,27 +53,27 @@ instance : ToString Logic4 where
   | v0 | v1 => true
   | vx | vz => false
 
-/-- IEEE 1364-2005 表 5-14：1-bit 按位非（`~`），输入 `z` 按 `x` 处理。 -/
+/-- IEEE 1364-2005 表 5-16：1-bit 按位非（`~`），输入 `z` 按 `x` 处理。 -/
 @[simp] def bnot : Logic4 → Logic4
   | v0 => v1
   | v1 => v0
   | vx | vz => vx
 
-/-- IEEE 1364-2005 表 5-11：1-bit 按位与（`&`），确定 `0` 对 `x` 和 `z` 具有吸收作用。 -/
+/-- IEEE 1364-2005 表 5-12：1-bit 按位与（`&`），确定 `0` 对 `x` 和 `z` 具有吸收作用。 -/
 @[simp] def band : Logic4 → Logic4 → Logic4
   | v0, _  => v0
   | _,  v0 => v0
   | v1, v1 => v1
   | _,  _  => vx
 
-/-- IEEE 1364-2005 表 5-12：1-bit 按位或（`|`），确定 `1` 对 `x` 和 `z` 具有吸收作用。 -/
+/-- IEEE 1364-2005 表 5-13：1-bit 按位或（`|`），确定 `1` 对 `x` 和 `z` 具有吸收作用。 -/
 @[simp] def bor : Logic4 → Logic4 → Logic4
   | v1, _  => v1
   | _,  v1 => v1
   | v0, v0 => v0
   | _,  _  => vx
 
-/-- IEEE 1364-2005 表 5-13：1-bit 按位异或（`^`），任一端为 `x`/`z` 时输出 `x`。 -/
+/-- IEEE 1364-2005 表 5-14：1-bit 按位异或（`^`），任一端为 `x`/`z` 时输出 `x`。 -/
 @[simp] def bxor : Logic4 → Logic4 → Logic4
   | v0, v0 => v0
   | v0, v1 => v1

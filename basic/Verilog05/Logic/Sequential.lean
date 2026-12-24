@@ -90,7 +90,7 @@ theorem always_posedge_invariant {α : Type} [HasInitX α]
 
 /-! ### 3. 带异步复位的边沿触发时序逻辑（`always @(posedge clk or posedge rst / negedge rst_n)`） -/
 
-/-- 异步高有效复位辅助覆写器：当 `rstValBit = 1` 时强制置为 `resetState`；为 `0` 时取 `normalState`；为 `'bx` 时四态合并。 -/
+/-- 异步高有效复位辅助覆写器：当 `rstBit` 真值确定为 `1` 时强制置为 `resetState`；确定为 `0` 时取 `normalState`；真值为 `'bx` 时四态合并。 -/
 @[simp] def applyAsyncRst {sr : Signedness} {wr : Nat} {α : Type} [MuxMergeable α]
     (rstBit : VVal sr wr) (resetState normalState : α) : α :=
   vif rstBit resetState normalState
@@ -158,19 +158,26 @@ instance {depth dataW : Nat} {s : Signedness} : HasInitX (RegMem depth dataW s) 
 
 namespace RegMem
 
-/-- 四态地址读取 `mem[addr]`：地址含 `'bx`/`'bz` 或越出 `[0, depth)` 时精确返回全 `'bx`。 -/
+/-- 判断地址是否为非负索引：无符号地址恒为 `true`；有符号地址要求符号位 `msb = false`（防止二补数负地址如 `-2'sd1` 经 `.toNat` 回绕误命中高位表项）。 -/
+@[simp] def addrNonNeg {addrW : Nat} {sa : Signedness} (addr : VVal sa addrW) : Bool :=
+  match sa with
+  | .unsigned => true
+  | .signed   => !addr.vec.val.msb
+
+/-- 四态地址读取 `mem[addr]`：地址含 `'bx`/`'bz`、为有符号负数（`< 0`）或越出 `[0, depth)` 时精确返回全 `'bx`。 -/
 def read {depth dataW addrW : Nat} {s sa : Signedness}
     (mem : RegMem depth dataW s) (addr : VVal sa addrW) : VVal s dataW :=
-  if addr.isTwoState then
+  -- 仅当地址完全不含 `x`/`z`、非负且索引值落在 `[0, depth)` 内时返回对应表项，否则一律输出全 `'bx`
+  if addr.isTwoState && addrNonNeg addr then
     let idx := addr.vec.val.toNat
     if idx < depth then mem idx else VVal.allX dataW s
   else
     VVal.allX dataW s
 
 /-- 同步写使能更新 `if (wen) mem[waddr] <= wdata`：
-    - `wen` 确定为 `0` 时原样保持 `mem`；
-    - `wen` 确定为 `1` 且 `waddr` 为有效二值地址时更新该地址字；
-    - `wen` 含 `x`/`z` 或写地址含 `x`/`z` 时保守将可能受影响的表项污染为 `'bx`。 -/
+    - `wen` 归约真值确定为 `0` 时原样保持 `mem`；
+    - `wen` 归约真值确定为 `1` 且 `waddr` 为确定二值地址时，仅当地址非负且 `< depth` 才更新目标字（负越界与正越界写均被安全忽略）；
+    - `wen` 归约真值为 `1'bx`，或 `wen` 归约真值为 `1` 且写地址含 `x`/`z` 时，保守将整块存储阵列污染为 `'bx`。 -/
 def write {depth dataW addrW ew : Nat} {s sa se : Signedness}
     (mem : RegMem depth dataW s)
     (wen : VVal se ew) (waddr : VVal sa addrW) (wdata : VVal s dataW) : RegMem depth dataW s :=
@@ -181,9 +188,9 @@ def write {depth dataW addrW ew : Nat} {s sa se : Signedness}
       -- 分支 1：写使能确定为 `0`，整个存储阵列保持不变（即使此时 `waddr` 总线上有 `'bx` 也不会破坏存储器！）
       mem
     else if waddr.isTwoState then
-      -- 分支 2：写使能确定为 `1` 且写地址为确定二值，仅更新 `idx < depth` 处的目标字（越界写地址在硬件上被忽略）
+      -- 分支 2：写使能确定为 `1` 且写地址为确定二值，仅当地址非负且 `idx < depth` 时更新目标字（负地址或超界写地址在硬件上均被安全忽略）
       let idx := waddr.vec.val.toNat
-      fun i => if i == idx && idx < depth then wdata else mem i
+      fun i => if addrNonNeg waddr && i == idx && idx < depth then wdata else mem i
     else
       -- 分支 3：写使能确定为 `1` 但写地址含 `x`/`z`，地址译码器不确定激活哪一行，保守将全部表项污染为 `'bx`
       fun _ => VVal.allX dataW s

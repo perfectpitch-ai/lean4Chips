@@ -132,10 +132,11 @@ instance {α β γ : Type} [HAppend α β γ] : HAppend (Signal α) (Signal β) 
     (a : Signal α) (b : Signal β) (t : Nat) :
     (a ++ b) t = (a t ++ b t) := rfl
 
-/-! ### 3. 信号级常用结构、比较与移位提升函数（零周期延迟） -/
+/-! ### 3. 信号级常用切片、比较、逻辑与多路选择提升函数（零周期延迟） -/
 
 namespace Signal
 
+-- 信号级静态/动态位选择与区间切片提升
 @[simp] def slice {s : Signedness} {w : Nat} (start len : Nat) (sig : Signal (VVal s w)) : wire len :=
   fun t => (sig t).slice start len
 
@@ -154,6 +155,7 @@ namespace Signal
     (len : Nat) (sig : Signal (VVal sa w)) (base : Signal (VVal sb m)) : wire len :=
   fun t => (sig t).minusSlice len (base t)
 
+-- 信号级相等与有符号/无符号关系比较提升（输出 1-bit 无符号 `wire 1`）
 @[simp] def eq {s₁ s₂ : Signedness} {w₁ w₂ : Nat}
     (a : Signal (VVal s₁ w₁)) (b : Signal (VVal s₂ w₂)) : wire 1 :=
   fun t => VVal.eq (a t) (b t)
@@ -178,6 +180,7 @@ namespace Signal
     (a : Signal (VVal s₁ w₁)) (b : Signal (VVal s₂ w₂)) : wire 1 :=
   fun t => VVal.ge (a t) (b t)
 
+-- 信号级逻辑与/或/非及四态多路选择提升
 @[simp] def land {s₁ s₂ : Signedness} {w₁ w₂ : Nat}
     (a : Signal (VVal s₁ w₁)) (b : Signal (VVal s₂ w₂)) : wire 1 :=
   fun t => VVal.land (a t) (b t)
@@ -205,8 +208,10 @@ def sample {α : Type} (cycles : Nat) (sig : Signal α) : List α :=
 
 /-- 采样并渲染多路命名信号的对齐波形文本表（供 `#eval` 与 `iverilog` 逐拍对拍核验使用）。 -/
 def renderWaveTable (cycles : Nat) (probes : List (String × (Nat → String))) : String :=
+  -- 组装表头行 `cycle | sig1 | sig2 ...`
   let header := "cycle" :: probes.map Prod.fst
   let headerLine := String.intercalate " | " header
+  -- 逐拍 `[0 .. cycles - 1]` 采样各探针字符串并按竖线分隔拼接为多行表格
   let rows := (List.range cycles).map fun t =>
     let cells := (toString t) :: probes.map (fun (_, fn) => fn t)
     String.intercalate " | " cells

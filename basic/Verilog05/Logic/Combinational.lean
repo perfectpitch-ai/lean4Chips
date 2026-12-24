@@ -3,8 +3,8 @@
   第 3 阶段（组合逻辑部分）：实现不改变时钟周期（`t ↦ t`）的 Verilog-2005 组合逻辑构造：
   - 连续赋值 `assign`（自动遵循 IEEE 1364-2005 第 5.5.3 节按 RHS 符号扩展/截断至目标 `wire` 位宽）
   - 组合过程块 `always_star` / `always_comb`（对应 `always @(*)`）
-  - 支持任意元组/状态复合合并的四态条件分支 `vif`、`vcase`、`vcasez`
-  - 使用 `integer` 的过程有界静态 `vfor` 循环与使用 `genvar` 的 `generateFor` 生成块组合子
+  - 支持任意元组/状态复合合并的四态条件分支 `vif`、`vcase`、`vcasez`、`vcasex`
+  - 使用 `integer` 的过程有界静态 `vfor` / `vrepeat` 循环与使用 `genvar` 的 `generateFor` / `generateFold` 生成块组合子
   - 多驱动三态总线 `triBus` 决议
 -/
 import Verilog05.Signal
@@ -81,7 +81,7 @@ theorem assign_same_cycle {sr : Signedness} {wr : Nat}
 @[simp] def always_comb {O : Type} (body : Nat → O) : Signal O :=
   always_star body
 
-/-! ### 3. 过程块内的条件分支（`vif` / `vcase` / `vcasez`）与静态循环（`vfor` / `generateFor`） -/
+/-! ### 3. 过程块内的条件分支（`vif` / `vcase` / `vcasez` / `vcasex`）与静态循环（`vfor` / `vrepeat` / `generateFor` / `generateFold`） -/
 
 /-- 硬件精确四态 `if (cond) thenVal else elseVal`：
     - 当 `cond` 含至少一位确定 `1` 时取 `thenVal`；
@@ -187,6 +187,7 @@ theorem assign_same_cycle {sr : Signedness} {wr : Nat}
 
 /-- 将多个驱动同一根三态总线 `tri w s` 的驱动源按 IEEE 1364 四态线网决议合并（无驱动时默认为全高阻 `'bz`）。 -/
 def triBus {w : Nat} {s : Signedness} (drivers : List (Signal (VVal s w))) : tri w s :=
+  -- 在每个周期 `t` 以全高阻浮空态 `allZ` 为单位元，将各驱动源的当拍输出逐一做 `FourVec.wireResolve` 线网决议
   fun t =>
     drivers.foldl
       (fun acc drv => ⟨FourVec.wireResolve acc.vec (drv t).vec⟩)

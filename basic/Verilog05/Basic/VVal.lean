@@ -101,7 +101,7 @@ instance {s : Signedness} {w : Nat} : ToString (VVal s w) where
   rcases x with ⟨⟨v, xz⟩⟩
   cases s <;> simp [assignTo, FourVec.zeroExtend, FourVec.signExtend]
 
-/-! ### 3. 同类型算术与按位运算符实例（依据 `Signedness` 自动选择有符号/无符号乘除模与右移） -/
+/-! ### 3. 同位宽同符号算术与按位运算符实例（其中除法与取余依据 `Signedness` 自动选择有符号/无符号实现） -/
 
 @[simp] def bnot {s : Signedness} {w : Nat} (a : VVal s w) : VVal s w := ⟨a.vec.bnot⟩
 @[simp] def band {s : Signedness} {w : Nat} (a b : VVal s w) : VVal s w := ⟨a.vec.band b.vec⟩
@@ -178,6 +178,24 @@ instance {s : Signedness} {w : Nat} : Mod (VVal s w)        := ⟨rem⟩
   let res := VVal.mul (a.resizeInCtx cs evalW) (b.resizeInCtx cs evalW)
   ⟨res.vec.truncate ctxW⟩
 
+/-- 带外层目标上下文位宽 `ctxW` 的异构除法（例如 `wire signed [8:0] q = (-8'sd128) / (-8'sd1);` 在 9 位有符号上下文求值得 `+128`）。 -/
+@[simp] def divCtx {s₁ s₂ : Signedness} {w₁ w₂ : Nat}
+    (a : VVal s₁ w₁) (b : VVal s₂ w₂)
+    (ctxW : Nat := FourVec.maxW w₁ w₂) : VVal (combineSign s₁ s₂) ctxW :=
+  let cs := combineSign s₁ s₂
+  let evalW := FourVec.maxW ctxW (FourVec.maxW w₁ w₂)
+  let res := VVal.div (a.resizeInCtx cs evalW) (b.resizeInCtx cs evalW)
+  ⟨res.vec.truncate ctxW⟩
+
+/-- 带外层目标上下文位宽 `ctxW` 的异构取余。 -/
+@[simp] def remCtx {s₁ s₂ : Signedness} {w₁ w₂ : Nat}
+    (a : VVal s₁ w₁) (b : VVal s₂ w₂)
+    (ctxW : Nat := FourVec.maxW w₁ w₂) : VVal (combineSign s₁ s₂) ctxW :=
+  let cs := combineSign s₁ s₂
+  let evalW := FourVec.maxW ctxW (FourVec.maxW w₁ w₂)
+  let res := VVal.rem (a.resizeInCtx cs evalW) (b.resizeInCtx cs evalW)
+  ⟨res.vec.truncate ctxW⟩
+
 /-- 逻辑左移（`a << sh` / `a <<< sh`，右操作数 `sh` 自决定且忽略符号）。 -/
 @[simp] def shl {sa ssh : Signedness} {w m : Nat} (a : VVal sa w) (sh : VVal ssh m) : VVal sa w :=
   ⟨a.vec.shl sh.vec⟩
@@ -212,38 +230,48 @@ instance {s₁ s₂ : Signedness} {n m : Nat} :
 @[simp] def slice {s : Signedness} {w : Nat} (start len : Nat) (a : VVal s w) : VVal .unsigned len :=
   ⟨a.vec.extractSlice start len⟩
 
-/-- 单比特选择 `a[idx]`：结果永远为 1-bit `.unsigned`。 -/
+/-- 单比特选择 `a[idx]`：结果永远为 1-bit `.unsigned`（严格区分无符号索引与有符号负索引 `< 0` 越界产 `'bx`）。 -/
 @[simp] def bit {sa si : Signedness} {w m : Nat} (a : VVal sa w) (idx : VVal si m) : VVal .unsigned 1 :=
-  ⟨a.vec.selectBit idx.vec⟩
+  match si with
+  | .unsigned => ⟨a.vec.selectBit idx.vec⟩
+  | .signed   => ⟨a.vec.selectBitSigned idx.vec⟩
 
 /-- 常量索引单比特选择 `a[k]`。 -/
 @[simp] def bitConst {s : Signedness} {w : Nat} (k : Nat) (a : VVal s w) : VVal .unsigned 1 :=
   ⟨a.vec.extractSlice k 1⟩
 
-/-- 动态 `+:` 切片 `a[base +: len]`（结果永远为 `.unsigned`）。 -/
+/-- 动态 `+:` 切片 `a[base +: len]`（结果永远为 `.unsigned`；当 `base` 为 `.signed` 负数时精确按负数偏移越界补 `'bx`）。 -/
 @[simp] def plusSlice {sa sb : Signedness} {w m : Nat}
     (len : Nat) (a : VVal sa w) (base : VVal sb m) : VVal .unsigned len :=
-  ⟨a.vec.extractPlusSlice len base.vec⟩
+  match sb with
+  | .unsigned => ⟨a.vec.extractPlusSlice len base.vec⟩
+  | .signed   => ⟨a.vec.extractPlusSliceSigned len base.vec⟩
 
-/-- 动态 `-:` 切片 `a[base -: len]`（结果永远为 `.unsigned`）。 -/
+/-- 动态 `-:` 切片 `a[base -: len]`（结果永远为 `.unsigned`；当 `base` 为 `.signed` 负数时全部越界返回 `'bx`）。 -/
 @[simp] def minusSlice {sa sb : Signedness} {w m : Nat}
     (len : Nat) (a : VVal sa w) (base : VVal sb m) : VVal .unsigned len :=
-  ⟨a.vec.extractMinusSlice len base.vec⟩
+  match sb with
+  | .unsigned => ⟨a.vec.extractMinusSlice len base.vec⟩
+  | .signed   => ⟨a.vec.extractMinusSliceSigned len base.vec⟩
 
 /-- 静态局部切片覆写 `old[start + len - 1 : start] = rhs`（保持目标变量原有符号性 `s`）。 -/
 @[simp] def updateSlice {s sr : Signedness} {w : Nat}
     (start len : Nat) (old : VVal s w) (rhs : VVal sr len) : VVal s w :=
   ⟨old.vec.updateSlice start len rhs.vec⟩
 
-/-- 动态 `+:` 局部切片覆写 `old[base +: len] = rhs`。 -/
+/-- 动态 `+:` 局部切片覆写 `old[base +: len] = rhs`（支持有符号负索引安全越界裁切）。 -/
 @[simp] def updatePlusSlice {s sb sr : Signedness} {w m : Nat}
     (len : Nat) (old : VVal s w) (base : VVal sb m) (rhs : VVal sr len) : VVal s w :=
-  ⟨FourVec.updatePlusSlice len old.vec base.vec rhs.vec⟩
+  match sb with
+  | .unsigned => ⟨FourVec.updatePlusSlice len old.vec base.vec rhs.vec⟩
+  | .signed   => ⟨FourVec.updatePlusSliceSigned len old.vec base.vec rhs.vec⟩
 
-/-- 动态 `-:` 局部切片覆写 `old[base -: len] = rhs`。 -/
+/-- 动态 `-:` 局部切片覆写 `old[base -: len] = rhs`（支持有符号负索引安全越界忽略）。 -/
 @[simp] def updateMinusSlice {s sb sr : Signedness} {w m : Nat}
     (len : Nat) (old : VVal s w) (base : VVal sb m) (rhs : VVal sr len) : VVal s w :=
-  ⟨FourVec.updateMinusSlice len old.vec base.vec rhs.vec⟩
+  match sb with
+  | .unsigned => ⟨FourVec.updateMinusSlice len old.vec base.vec rhs.vec⟩
+  | .signed   => ⟨FourVec.updateMinusSliceSigned len old.vec base.vec rhs.vec⟩
 
 /-- 动态索引单比特覆写 `old[idx] = bitVal`（当 `idx` 越界时保持原值，含 `'bx` 时整条污染为 `'bx`）。 -/
 @[simp] def updateDynBit {s si sr : Signedness} {w m : Nat}

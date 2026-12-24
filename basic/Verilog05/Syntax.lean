@@ -109,24 +109,24 @@ scoped prefix:75 "~^ᵥ"  => VVal.redXnor
 -- 二元按位同或算子（对照 Verilog `a ~^ b` / `a ^~ b`）
 scoped infixl:58 " ^^^~ " => VVal.bxnor
 
--- 移位算子（支持左右异构位宽！）
-scoped infixl:65 " <<ᵥ "  => VVal.shl
-scoped infixl:65 " >>ᵥ "  => VVal.lshr
-scoped infixl:65 " >>>ᵥ " => VVal.ashr
+-- 移位算子（支持左右异构位宽；优先级 64 严格低于 Lean 加减 `+ / -` 的 65，对齐 IEEE 1364-2005 表 5-4！）
+scoped infixl:64 " <<ᵥ "  => VVal.shl
+scoped infixl:64 " >>ᵥ "  => VVal.lshr
+scoped infixl:64 " >>>ᵥ " => VVal.ashr
 
--- 关系与相等比较算子（返回 1-bit 无符号四态值 `VVal .unsigned 1`）
-scoped infix:50 " <ᵥ "   => VVal.lt
-scoped infix:50 " <=ᵥ "  => VVal.le
-scoped infix:50 " >ᵥ "   => VVal.gt
-scoped infix:50 " >=ᵥ "  => VVal.ge
-scoped infix:50 " ==ᵥ "  => VVal.eq
-scoped infix:50 " !=ᵥ "  => VVal.ne
-scoped infix:50 " ===ᵥ " => VVal.caseEq
-scoped infix:50 " !==ᵥ " => VVal.caseNe
+-- 关系与相等比较算子（严格满足 `< <= > >=` (63) > `== != === !==` (62) > 按位 `&&&` (60) / `^^^` (58) / `|||` (55)，与 IEEE 1364-2005 表 5-4 完全一致！）
+scoped infix:63 " <ᵥ "   => VVal.lt
+scoped infix:63 " <=ᵥ "  => VVal.le
+scoped infix:63 " >ᵥ "   => VVal.gt
+scoped infix:63 " >=ᵥ "  => VVal.ge
+scoped infix:62 " ==ᵥ "  => VVal.eq
+scoped infix:62 " !=ᵥ "  => VVal.ne
+scoped infix:62 " ===ᵥ " => VVal.caseEq
+scoped infix:62 " !==ᵥ " => VVal.caseNe
 
--- 二元逻辑与/或算子
-scoped infixr:35 " &&ᵥ " => VVal.land
-scoped infixr:30 " ||ᵥ " => VVal.lor
+-- 二元逻辑与/或算子（左结合，对齐 IEEE 1364-2005 表 5-4）
+scoped infixl:35 " &&ᵥ " => VVal.land
+scoped infixl:30 " ||ᵥ " => VVal.lor
 
 /-- 贴近 Verilog 三目条件表达式 `c ? t : f` 的高可读右结合语法糖：`c ?ᵥ t : f`（底层调用四态硬件精确的 `vif c t f`）。 -/
 scoped syntax:25 term:26 " ?ᵥ " term " : " term:25 : term
