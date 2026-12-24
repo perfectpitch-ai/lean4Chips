@@ -8,9 +8,9 @@
 
 - **项目定位**：**PPTV2L** 是由 PPT 公司支持的 `Verilog / SystemVerilog → Lean 4` 形式化验证工具，终极目标是支撑**可流片芯片级 RTL**（同时涵盖 `.v` 与 `.sv`）的形式化验证。
 - **当前阶段基准**：
-  - 源语言起步标准：**`IEEE Std 1364-2005`（Verilog-2005）可综合同步 RTL 子集**（Lean 侧统一归入命名空间 **`Verilog05`**，保留 `wire`、`uwire`、`tri`、`reg`、`integer`、`genvar`、`parameter`、`localparam` 等原名）；
+  - 源语言标准：**`IEEE Std 1364-2005`（Verilog-2005）** 起步，采用**“纯可综合 RTL 核心层 + 调试断言 / 不可综合仿真 / 黑箱 IP 正交分层扩展”**架构（Lean 侧统一归入命名空间 **`Verilog05`**，保留 `wire`、`uwire`、`tri`、`reg`、`integer`、`genvar`、`parameter`、`localparam` 等原名），后续平滑扩展至 SystemVerilog（`.sv` + SVA）；
   - 目标语言基准：**Lean 4 稳定版**（工程由 `lean-toolchain` 锁定为 `v4.37.0`，部署文档见 [`./README.md`](./README.md)）；
-  - 当前进展：**已完成 [`./plans.md`](./plans.md) 中的 Phase 0–6 全部底座建设与黄金测例形式化实证**（覆盖四态数据运算基座、原名信号类型、组合/时序逻辑、模块层次化嵌套、参数/生成块语法、高可读 Verilog 风格记号、`v05_decide` 自动证明策略、5 组极简对照模块及全部 **10 个开源黄金 Verilog 模块**的零 `sorry` 功能等价证明与 `iverilog` 零误差联合仿真），并在 [`./tranx/`](./tranx/) 完成了自动化翻译器本体的深度调研与架构实施计划。
+  - 当前进展：**已完成可综合核心底座（Phase 0–6）以及独立系统调用层（`Verilog05.SysTasks`）与不可综合语法/黑箱桩层（`Verilog05.NonSynth`）的全部建设与实证**（覆盖 `Verilog05Basic`、`MinimalCases`、`MinimalSpec`、`ModuleCases` 与整合非可综合/黑箱压测后的 `SyntaxTests` 全量零 `sorry` 构建与 `iverilog` 零误差互锁），并在 [`./cases/minimal/`](./cases/minimal/AGENTS.md) 中打通了 **`Lean-RTL`（纯 `def`）+ `Lean-SPEC`（`Inputs → Outputs → Prop` `def`）+ 可复用子定理辅助外置总 `theorem`** 的验证范式。
 
 ---
 
@@ -21,7 +21,7 @@
 1. **自顶向下阅读协议**：
    - 需要系统了解本项目时，**必须从本根目录 `./AGENTS.md` 开始**，通过下方索引表**逐层进入子目录阅读其 `AGENTS.md`**，再按子目录指引查阅具体源码或知识文档。
 2. **全子目录覆盖不变式**：
-   - `./PPTV2L` 下的**每一个项目子目录（含隐藏知识目录 `./.knowledge/`；仅排除 `.git/`、`.lake/`、`__pycache__/` 等工具自动生成的内部元数据与构建缓存目录）都必须包含一个 `AGENTS.md`**，用于清晰描述该子目录的**作用（核心职责定位）**与**内容（模块/文件构成及下级子目录索引）**。新建任何项目子目录时，必须同步创建其 `AGENTS.md` 并登记到父目录 `AGENTS.md` 中。
+   - `./PPTV2L` 下的**每一个项目子目录（含隐藏知识目录 `./.knowledge/` 与本地审查目录 `./.review/`；仅排除 `.git/`、`.lake/`、`__pycache__/` 等工具自动生成的内部元数据与构建缓存目录）都必须包含一个 `AGENTS.md`**，用于清晰描述该子目录的**作用（核心职责定位）**与**内容（模块/文件构成及下级子目录索引）**。新建任何项目子目录时，必须同步创建其 `AGENTS.md` 并登记到父目录 `AGENTS.md` 中。
 3. **核心功能变更同步更新规则（核心铁律）**：
    - **代码/文档改动必须与 `AGENTS.md` 同步演进**：如果某次改动使得某个子目录的核心功能、模块边界、对外接口或文件构成发生了改变（例如：修改了 `basic/` 下的某个基础模块导致 `basic/` 的职责或内容变化时），执行改动的智能体**必须在同一次任务中同步更新 `basic/AGENTS.md`**（及受影响的下级目录 `AGENTS.md`）。
    - 若子目录的职责变化进一步影响了父目录对该子目录的定位描述（或涉及子目录的新增、重命名、拆分与删除），还必须向上级目录的 `AGENTS.md` 级联更新，严禁代码实现与 `AGENTS.md` 描述脱节。
@@ -37,14 +37,16 @@
 | 文件路径 | 文件作用 |
 | :--- | :--- |
 | [`./README.md`](./README.md) | 项目简介与本机开发环境（Miniconda Python 3.10、`iverilog 12.0`、`Lean 4.37.0`）部署指南。 |
-| [`./plans.md`](./plans.md) | **现行全局研发计划**：Phase 0–6 `Verilog2Lean` 语义底座构建与核验实施路线图。 |
+| [`./plans.md`](./plans.md) | **现行全局研发计划**：包含已完成的 Phase 0–6 可综合 `Verilog05` 语义底座归档，以及融合信任边界加固机制（`arXiv:2612.19369v1`）的 **Phase 7–11 第二阶段扩展路线图**（`Debug` 调试断言层、`Sim` 不可综合仿真层、`BlackBox` 黑箱 IP 双轨契约层、`Algebra` 宽算术代数退化层与 `TrustAudit` 签核门禁）。 |
+| [`./framework_blueprint.md`](./framework_blueprint.md) | **PPTV2L 终态全栈框架蓝图汇报**：汇总全部阶段落地并融入可信证明边界（`C2–C3` 审计、非空真见证、LRAT 等价证书、宽算术代数切点）后的完整目标架构图（Mermaid）与各子系统职责全景说明。 |
 | [`./lean-toolchain`](./lean-toolchain) | 锁定当前工程使用的 Lean 4 编译器版本（`leanprover/lean4:v4.37.0`）。 |
-| [`./lakefile.toml`](./lakefile.toml) | Lean 4 Lake 顶层构建配置（包含核心底座库 `Verilog05Basic`、极简对照集 `MinimalCases`、黄金参照集 `GoldenCases`、全框架自顶向下 `Module` 验证集 `ModuleCases` 以及极端语法压力测试集 `SyntaxTests`）。 |
+| [`./lakefile.toml`](./lakefile.toml) | Lean 4 Lake 顶层构建配置（包含核心及非可综合扩展底座库 `Verilog05Basic`、极简 `Lean-RTL` 模型集 `MinimalCases`、极简 `Lean-SPEC` 规格证明集 `MinimalSpec`、真实开源 RTL 模型集 `ModuleCases` 以及全语法覆盖压测集 `SyntaxTests`）。 |
 
 ### 3.2 一级子目录链条索引
 | 子目录路径 | 子目录入口 | 目录作用概要（详细内容与规范链接请进入子目录查阅） |
 | :--- | :--- | :--- |
 | [`./.knowledge/`](./.knowledge/) | [`./.knowledge/AGENTS.md`](./.knowledge/AGENTS.md) | **领域规范与知识内核总目录**：下辖 `verilog/`（Verilog-2005 / SV 标准链接与求值语义）、`lean4/`（指定版本 Lean 4 规范查询、教材链接、`BitVec` 与证明自动化手册）、`mapping/`（双边语义映射、过程块规约与预处理/Elaboration 边界）及 `framework/`（已落盘的 `Verilog05` 底座架构、高可读翻译范式与 `v05_decide` 证明手册）。 |
-| [`./basic/`](./basic/) | [`./basic/AGENTS.md`](./basic/AGENTS.md) | **`Verilog05` 核心语义底座库（Lake 目标 `Verilog05Basic`）**：完整涵盖四态数据与全套运算符（`Basic`）、原名离散周期信号流 `wire`/`uwire`/`tri`/`reg`（`Signal`）、组合与时序逻辑（`Logic`）、模块嵌套与端口适配（`Module`）、参数与生成块（`ParamGen`）、高可读 Verilog 语法记号（`Syntax`）及一键自动证明策略 `v05_decide`（`Tactic` / `Prelude`）。 |
-| [`./cases/`](./cases/) | [`./cases/AGENTS.md`](./cases/AGENTS.md) | **基准测试与形式化对照验证用例库**：下辖 `verilog/`（Phase 0 10 个开源可综合 `.v` 黄金用例）、`minimal/`（5 组极简 `.v ↔ .lean` 对照模块）、`lean_ref/`（`GoldenCases` 参照集与 `iverilog` 联合仿真）、`lean/`（Lake 目标 `ModuleCases`：全部 10 个开源 RTL 模块及嵌套环回的全栈 `Module` 验证）以及 **`syntax_tests/`（Lake 目标 `SyntaxTests`：6 组专门覆盖极端 Verilog-2005 语法特性的压力测试 `.v ↔ .lean` 模块、形式化证明与双栏逐句对照网页）**。 |
-| [`./tranx/`](./tranx/) | [`./tranx/AGENTS.md`](./tranx/AGENTS.md) | **自动化翻译器引擎目录**：收录对平级参考仓库 `~/sparkle` 与国内外相关工具/论文的源码级调研对比，以及 `slang/pyslang → V2L-HIR/SIR → Verilog05 Lean + CoSim` 自动化翻译器架构与分阶段实施计划（[`./tranx/plans.md`](./tranx/plans.md)）。 |
+| [`./basic/`](./basic/) | [`./basic/AGENTS.md`](./basic/AGENTS.md) | **`Verilog05` 语义底座库（Lake 目标 `Verilog05Basic`）**：纯可综合入口 `Prelude` 完整涵盖 `1) 数据 → 信号 → 逻辑 → 模块`、`Syntax` 与 `v05_decide`；独立按需导入文件 `SysTasks` 与 `NonSynth` 完整涵盖 `2) 系统调用`、`3) 其他不可综合语法`、伴随 Debug 分文件挂载（`DebugSidecar`）与通用黑箱 IP 空壳/规格约定（`BlackBoxSpec`）。 |
+| [`./cases/`](./cases/) | [`./cases/AGENTS.md`](./cases/AGENTS.md) | **基准测试、语法压测与形式化对照验证总库**：划分为 `minimal/`、`real/`、`syntax_tests/` 三大一级子目录；每个一级子目录下统一只设 `rtl/`（Verilog 源码）、`lean_rtl/`（扁平化 `Lean-RTL` 硬件模型）与 `lean_spec/`（`Lean-SPEC` 规格与验证定理）三个子目录。 |
+| [`./tranx/`](./tranx/) | [`./tranx/AGENTS.md`](./tranx/AGENTS.md) | **自动化翻译器引擎目录**：收录对平级参考仓库 `~/sparkle` 与国内外相关工具/论文的源码级调研对比，以及支持 `strict-rtl` / `rtl-debug` / `sim-behavioral` / `blackbox-ip` **四模式分级编译**的 `slang/pyslang → V2L-HIR/SIR → Verilog05 Lean + Contract + CoSim` 自动化翻译器架构与实施计划（[`./tranx/plans.md`](./tranx/plans.md)）。 |
+| [`./.review/`](./.review/) | [`./.review/AGENTS.md`](./.review/AGENTS.md) | **本地逐级代码审查目录（已配置 `.gitignore`）**：定义三维逐目录逐文件代码复查工作流（代码逻辑验证 `a` > 可读性验证 `c` > 事实验证警告 `b`）及按源码树镜像组织的 `self.review.md` 审查报告库。 |

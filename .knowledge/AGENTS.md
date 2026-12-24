@@ -15,7 +15,7 @@
 | [`./verilog/`](./verilog/) | [`./verilog/AGENTS.md`](./verilog/AGENTS.md) | **源语言规范核**：收录 **Verilog / SystemVerilog 官方 IEEE 标准与开源语法库查询地址**、`Verilog-2005` 选型依据、可流片可综合 RTL 子集边界、精确位宽/符号传播法则及事件调度收敛条件。 |
 | [`./lean4/`](./lean4/) | [`./lean4/AGENTS.md`](./lean4/AGENTS.md) | **目标语言规范核**：收录 **Lean 4 任意指定版本（`<X.Y.Z>`）官方规范/源码查询方法与经典教材链接**、版本锁定机制、`Init.Data.BitVec` 全量精确 API 手册及 `bv_decide` / `grind` 证明自动化体系。 |
 | [`./mapping/`](./mapping/) | [`./mapping/AGENTS.md`](./mapping/AGENTS.md) | **双边语义映射核**：收录 `Verilog-2005 -> Lean 4` 架构与模块状态机契约、两遍式表达式位宽/符号推导算法、全运算符对照表、过程块纯函数化规约算法、预处理/Elaboration 边界及端到端证明范例。 |
-| [`./framework/`](./framework/) | [`./framework/AGENTS.md`](./framework/AGENTS.md) | **`Verilog05` 已实现底座知识核**：收录 [`../basic/Verilog05/`](../basic/Verilog05/) 四态双 `BitVec` 位平面架构与全套 API、高可读对译记号（`?ᵥ`, `⟦hi : lo⟧`, `⟦base +: w⟧` 等）、10 个黄金开源模块实证的 6 大 RTL 避坑准则，以及 `v05_decide` 自动化证明策略原理与验证模板。 |
+| [`./framework/`](./framework/) | [`./framework/AGENTS.md`](./framework/AGENTS.md) | **`Verilog05` 已实现底座、非可综合扩展与可信证明知识核**：收录 [`../basic/Verilog05/`](../basic/Verilog05/) 核心五层 API、高可读对译记号与 6 大 RTL 避坑准则、`v05_decide` 证明模板、独立系统调用与非可综合语法层（`SysTasks` / `NonSynth` / 伴随 Debug 文件分离 / 通用黑箱桩），以及融合 `C0–C3` 信任分级审计与可复用通用硬件定理双库体系的方法论指南。 |
 
 ---
 

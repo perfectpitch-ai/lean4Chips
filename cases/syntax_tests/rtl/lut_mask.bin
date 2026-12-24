@@ -1,0 +1,7 @@
+// Binary mask image for NS02 behavioral LUT IP ($readmemb test)
+0000_1111
+1111_0000
+0101_0101
+@04
+0000_1111
+0000_0000

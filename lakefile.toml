@@ -1,6 +1,6 @@
 name = "pptv2l"
 version = "0.1.0"
-defaultTargets = ["Verilog05Basic", "MinimalCases", "GoldenCases", "ModuleCases", "SyntaxTests"]
+defaultTargets = ["Verilog05Basic", "MinimalCases", "MinimalSpec", "ModuleCases", "SyntaxTests"]
 
 [[lean_lib]]
 name = "Verilog05Basic"
@@ -14,63 +14,59 @@ roots = [
   "Verilog05.Module",
   "Verilog05.ParamGen",
   "Verilog05.Prelude",
+  "Verilog05.SysTasks",
+  "Verilog05.NonSynth",
   "Verilog05.BasicDemo"
 ]
 
 [[lean_lib]]
 name = "MinimalCases"
-srcDir = "cases/minimal/lean"
+srcDir = "cases/minimal/lean_rtl"
 roots = [
-  "MinimalCases.MinCombAlu",
-  "MinimalCases.MinCombLoopGen",
-  "MinimalCases.MinSeqCounter",
-  "MinimalCases.MinSeqAsyncAcc",
-  "MinimalCases.MinHierMac"
+  "MinCombAlu",
+  "MinCombLoopGen",
+  "MinSeqCounter",
+  "MinSeqAsyncAcc",
+  "MinHierMac",
+  "MinVecMaxMerge"
 ]
 
 [[lean_lib]]
-name = "GoldenCases"
-srcDir = "cases/lean_ref"
+name = "MinimalSpec"
+srcDir = "cases/minimal/lean_spec"
 roots = [
-  "GoldenCases.SyncReset",
-  "GoldenCases.ServAligner",
-  "GoldenCases.ServAlu",
-  "GoldenCases.PriorityEncoder",
-  "GoldenCases.ServBufreg",
-  "GoldenCases.AxisFrameLen",
-  "GoldenCases.UartTx",
-  "GoldenCases.UartRx",
-  "GoldenCases.AxisCrosspoint",
-  "GoldenCases.ServCsr",
-  "GoldenCases.CoSimCheck"
+  "MinVecMaxMergeSpec"
 ]
 
 [[lean_lib]]
 name = "ModuleCases"
-srcDir = "cases/lean"
+srcDir = "cases/real/lean_rtl"
 roots = [
-  "ModuleCases.SyncReset",
-  "ModuleCases.ServAligner",
-  "ModuleCases.ServAlu",
-  "ModuleCases.PriorityEncoder",
-  "ModuleCases.ServBufreg",
-  "ModuleCases.AxisFrameLen",
-  "ModuleCases.UartTx",
-  "ModuleCases.UartRx",
-  "ModuleCases.UartLoopback",
-  "ModuleCases.AxisCrosspoint",
-  "ModuleCases.ServCsr"
+  "SyncReset",
+  "ServAligner",
+  "ServAlu",
+  "PriorityEncoder",
+  "ServBufreg",
+  "AxisFrameLen",
+  "UartTx",
+  "UartRx",
+  "UartLoopback",
+  "AxisCrosspoint",
+  "ServCsr"
 ]
-
 
 [[lean_lib]]
 name = "SyntaxTests"
-srcDir = "cases/syntax_tests/lean"
+srcDir = "cases/syntax_tests/lean_rtl"
 roots = [
-  "SyntaxTests.St01LexicalDeclAndRanges",
-  "SyntaxTests.St02ExprSignedCtxAndSlices",
-  "SyntaxTests.St03ProcCasesLoopsAndFuncs",
-  "SyntaxTests.St04SeqClocksResetsAndBeacon",
-  "SyntaxTests.St05Mem2dAndTribus",
-  "SyntaxTests.St06GenerateAndPortAdaptTop"
+  "St01LexicalDeclAndRanges",
+  "St02ExprSignedCtxAndSlices",
+  "St03ProcCasesLoopsAndFuncs",
+  "St04SeqClocksResetsAndBeacon",
+  "St05Mem2dAndTribus",
+  "St06GenerateAndPortAdaptTop",
+  "Ns01FifoGuard",
+  "Ns01FifoGuardDebug",
+  "Ns02SimOnlyLutIp",
+  "Ns03TbForceAndTask"
 ]

@@ -14,6 +14,10 @@
    - 收录贴近 Verilog 原貌的 `Verilog05.Syntax` 记号（`c ?ᵥ t : f`、`x⟦hi : lo⟧`、`x⟦k⟧`、`x⟦base +: w⟧`、`==ᵥ`、`&&ᵥ`、`repBit`、`splitHiLo`、`add3Ctx`）对照表，以及在 10 个黄金开源模块中实测总结的 **6 大高危 RTL 语义陷阱与标准翻译解法**。
 3. [`03-verification-and-v05-decide-recipes.md`](./03-verification-and-v05-decide-recipes.md) — **`v05_decide` 自动化证明策略原理、Lean 4.37.0 `bv_decide` 兼容性铁律与验证模板**
    - 详述 `v05_decide [mod_def]` 的内部机制、避免 `dsimp` 将符号移位展开为 `.toNat` 的关键规则、`DiscrTree` `no_index` 索引技巧，以及纯组合完备等价、多拍流水事务、串行帧移位与无限周期归纳不变式（`VModule.invariant`）的标准证明模板。
+4. [`04-systasks-nonsynth-and-sidecars.md`](./04-systasks-nonsynth-and-sidecars.md) — **系统调用层（`SysTasks`）、不可综合语法层（`NonSynth`）、伴随 Debug 文件分离与黑箱 IP 规范手册**
+   - 详述四层正交解耦结构（`1) 数据→信号→逻辑→模块` 纯核 + `2) 系统调用` + `3) 其他不可综合语法` + `4) 伴随分离与通用黑箱桩`）、`SysTrace` 分层事件渲染与 `$stop` 安全断言升格、`runClosedLoopTB` 闭环反应式 Testbench 驱动、Postponed 区 `$strobe` 采样规则及黑箱 `BlackBoxSpec` 用法。
+5. [`05-trust-profile-and-reusable-theorems.md`](./05-trust-profile-and-reusable-theorems.md) — **Lean 4 硬件证明信任分级框架（`C0–C3 × M/T/A`）与可复用通用硬件定理双库指南**
+   - 整合 `arXiv:2612.19369`（信任边界审计、禁用命题 `axiom`、强制非空真见证、`lean4checker` 重放与 LRAT 翻译等价证书）与 `arXiv:2607.27259`（`CircuitProver` 模块无关通用硬件定理库 + `.knowledge/` 证明引导双库协同及四态→二值桥接机制）。
 
 ## 子目录情况
 

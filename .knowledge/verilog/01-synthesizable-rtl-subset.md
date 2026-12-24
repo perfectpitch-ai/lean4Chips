@@ -4,7 +4,7 @@
 - **语法与求值语义**：`IEEE Std 1364-2005` (*IEEE Standard for Verilog Hardware Description Language*)
 - **可综合硬件映射裁剪**：`IEEE Std 1364.1-2002` (*IEEE Standard for Verilog Register Transfer Level Synthesis*)
 
-`PPTV2L` 面向**可流片芯片级 RTL** 的形式化验证，因此绝不应尝试翻译整本 `1364-2005` 标准中的离散事件仿真专属构造，而必须在前端严格界定**支持子集（Supported Synthesizable Subset）**与**显式拒绝集（Rejected Non-RTL Constructs）**。
+`PPTV2L` 面向**可流片芯片级全工程**的形式化验证：在第一阶段（及 `tranx --mode=strict-rtl` 纯可综合门禁模式）下，前端严格界定**核心可综合支持子集（Supported Synthesizable Subset）**与**非可综合拦截集**；而在第二阶段扩展（[`../../plans.md`](../../plans.md) Phase 7–11）中，工程内夹带的**调试代码（`$display`/`$stop`/`translate_off`）、不可综合仿真与 Testbench 代码（`#delay`/`initial`/`$readmemh`/多拍事件控制）及黑箱 IP 模块（仅提供行为仿真版或无源码空壳）**则通过正交的 `rtl-debug`、`sim-behavioral` 与 `blackbox-ip` 分级模式安全接入，从而既保护纯可综合核心语义零污染，又覆盖完整芯片源码树。
 
 ---
 
@@ -45,8 +45,8 @@
    - 边沿触发同步时序：`always @(posedge clk)`、`always @(negedge clk)`，以及带异步复位的 `always @(posedge clk or negedge rst_n)` / `always @(posedge clk or posedge rst)`。
 4. **过程语句**：`begin ... end`（含命名块局部变量声明）、`if ... else`、`case` / `casez` / `casex`（对 `casez`/`casex` 的通配符需按规范静态展开或告警）、**静态可展开有界 `for` 循环**、纯组合无副作用的 `function`（含 `automatic` 函数）。
 
-### 3.2 第一阶段显式拒绝（报错拦截）的非可综合 / 高风险构造
-为了保证生成的 Lean 4 模型与真实流片硅片门级电路 100% 语义一致，前端遇到以下构造必须报错并给出源码位置，**绝不能静默忽略**：
+### 3.2 `strict-rtl` 纯可综合模式下显式拦截（并在 `rtl-debug` / `sim-behavioral` / `blackbox-ip` 扩展模式下分级接管）的非可综合构造
+为了保证纯 RTL 核心模型与真实流片硅片门级电路 100% 语义一致，在默认 `strict-rtl` 模式下遇到以下构造必须报错定位（**绝不能无声忽略**）；当开启 [`../../plans.md`](../../plans.md) Phase 7–9 定义的扩展模式时，则按对应分层语义显式转换并记录审计日志：
 - **时间与延时控制**：`#delay`、`assign #5 a = b`（若芯片 RTL 中含有用于仿真波形观察的 `#` 单元延时宏，例如 `q <= #1 d`，应在配置开关控制下作为显式剥离项记录日志，默认提示）、事件等待 `@(event)`（非标准过程块头部的内部 `@` 等待）、`wait(...)`。
 - **仿真激励与非确定性过程**：`initial` 块（ASIC 流片中寄存器无上电自动初值，必须依赖显式复位信号；若未来兼顾 FPGA 可单独通过配置开关开启 `initial` 初值提取）、`forever`、无静态上界的 `while` / `repeat`、`fork ... join`、`disable` 跨块异步中止。
 - **物理与模拟级构造**：`tran` / `nmos` / `pmos` / `cmos` 开关级原语、UDP（`primitive ... endprimitive` 除非显式白名单标准单元库）、`specify ... endspecify`、实数类型 `real` / `realtime` / `time`、层次跨模块强制读写（Hierarchical reference `top.u1.sig = ...`、`force` / `release`、`assign`/`deassign` 过程连续赋值）。

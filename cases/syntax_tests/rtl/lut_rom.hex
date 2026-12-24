@@ -1,0 +1,4 @@
+// ROM hex image for NS02 behavioral LUT IP ($readmemh test)
+12 34 /* block comment */ 56
+@04
+a0 fx

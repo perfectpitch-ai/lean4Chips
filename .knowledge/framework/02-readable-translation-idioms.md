@@ -1,6 +1,6 @@
 # 高可读 Verilog → Lean 4 翻译范式与真实开源 RTL 避坑指南
 
-本文档提炼自 `cases/lean/ModuleCases/`（自顶向下 `Module` 全栈对译）与 `cases/lean_ref/GoldenCases/`（参考状态机对照模型）中 10 个开源流片级 RTL 模块的对译与验证实践，规定了翻译器输出高可读 Lean 4 代码的**标准书写约定**及**真实硬件语义避坑准则**。
+本文档提炼自 `cases/real/lean_rtl/`（10 个开源流片级 RTL 模块的自顶向下 `Module` 全栈对译）与 `cases/minimal/`（`Lean-RTL / Lean-SPEC` 分离验证打样）实践，规定了翻译器输出高可读 Lean 4 代码的**标准书写约定**及**真实硬件语义避坑准则**。
 
 ---
 

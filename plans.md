@@ -1,6 +1,11 @@
-# PPTV2L 阶段研发工作计划（Verilog2Lean 语义底座构建与实证核验）
+# PPTV2L 阶段研发工作计划（Verilog2Lean 语义底座、非可综合/黑箱 IP 扩展与翻译器路线图）
 
-相关文档：项目总览与治理协议见 [`./AGENTS.md`](./AGENTS.md) | 领域规范与映射知识核见 [`./.knowledge/AGENTS.md`](./.knowledge/AGENTS.md)
+相关文档：项目总览与治理协议见 [`./AGENTS.md`](./AGENTS.md) | 领域规范与映射知识核见 [`./.knowledge/AGENTS.md`](./.knowledge/AGENTS.md) | 自动化翻译器架构计划见 [`./tranx/plans.md`](./tranx/plans.md)
+
+> **当前工程进度总览**：
+> - **第一阶段（Phase 0 – Phase 6：可综合 RTL 核心语义底座与黄金/极限语法测例实证）**：**已完成**（核心库落盘于 [`./basic/Verilog05/`](./basic/Verilog05/)，对照与形式化证明落盘于 [`./cases/`](./cases/)，全工程 `lake build` 零 `sorry` 通过并完成代码审查校订与远端入库）。
+> - **第二阶段扩展底座与打样验证（Phase 7 – Phase 8：系统调用层 `SysTasks`、不可综合语法与黑箱桩层 `NonSynth` 及非可综合/黑箱实证）**：**已完成**（落盘于 [`./basic/Verilog05/SysTasks.lean`](./basic/Verilog05/SysTasks.lean)、[`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean) 与 [`./cases/syntax_tests/`](./cases/syntax_tests/AGENTS.md) 中的 `ns01..ns03`，并在 [`./cases/minimal/`](./cases/minimal/AGENTS.md) 完成 `Lean-RTL / Lean-SPEC / 子定理复用` 范式打样，与 `iverilog -g2005` 逐字符互锁且零 `sorry` 通过证明）。
+> - **第三阶段（Phase 9 – Phase 11：自动化多模式翻译器 `tranx`、`C0–C3` 信任审计门禁与可复用通用硬件定理库渐进积累）**：**当前规划与待推进阶段**（见本文**第三部分**）。
 
 ---
 
@@ -42,9 +47,11 @@
 
 ---
 
-## 二、修订后的分阶段执行计划（Phase 0 – Phase 6）
+## 二、第一阶段执行计划与完成归档：可综合 RTL 核心底座（Phase 0 – Phase 6，已完成）
 
-> **目录治理提醒**：以下各阶段每新建一个工作目录（如 `./cases/`、`./cases/verilog/`、`./base/` 等），执行任务的智能体必须按 [`./AGENTS.md`](./AGENTS.md) 规范同步建立该目录的 `AGENTS.md` 并更新上级索引。
+> **目录治理提醒**：以下各阶段每新建一个工作目录（如 `./cases/`、`./cases/verilog/`、`./basic/` 等），执行任务的智能体必须按 [`./AGENTS.md`](./AGENTS.md) 规范同步建立该目录的 `AGENTS.md` 并更新上级索引。
+>
+> **落盘状态说明**：Phase 0 – Phase 6 已全部按期交付并超额扩展（实际落盘命名空间为 `Verilog05`，包含双平面四态向量 `LogicVec`/`VVal`、原名信号流 `wire`/`uwire`/`tri`/`reg`、顶层信号束模块 `Module` 与显式状态机 `VModule`/`MooreModule`、`v05_decide` 一键自动证明策略，以及 `MinimalCases`、`GoldenCases`、`ModuleCases` 和 6 组极端语法压力测试 `SyntaxTests`）。保留以下条目作为第一阶段基线记录。
 
 ### Phase 0：黄金基准用例库建设与 Lean 底座工程初始化
 - **目标**：精选 6–8 个（每个 50–200 行左右）、已验证、单文件自包含即可综合的 Verilog-2005 模块，按梯度覆盖后续 1–5 步的全部特性，并初始化 Lean 4 Lake 工程骨架以便后续每步即时编译验证。
@@ -133,9 +140,55 @@
 
 ---
 
-## 三、底座冻结后的下一阶段衔接展望（Phase 7+：自动化翻译器工程开发）
+## 三、第二阶段演进计划：调试代码、不可综合仿真语法、黑箱 IP 建模与多模式翻译器（Phase 7 – Phase 11）
 
-待 Phase 6 验收完成、目标侧 Lean 4 底座彻底稳固后，即可启动确定性的自动化编译器工程：
-1. **前端接入**：构建支持完整宏预处理（`` `include `` / `` `define ``）、参数 Elaboration 与两遍式位宽/符号标注的 `Verilog-2005` 前端（自研或对接开源前端 AST）；
-2. **后端代码发射器（Codegen）**：将带类型 RTL IR 自动编译为调用 Phase 1–5 底座原语的 Lean 4 模块代码，并以 Phase 6 的黄金参考集开展自动化端到端回归测试；
-3. **向 `.sv`（SystemVerilog）渐进扩展**：在稳定支持 `.v`（`IEEE 1364-2005`）的基础上，逐步接入 `IEEE 1800` 原生特性（`logic`、`always_ff`/`always_comb`、`enum`、`struct packed`、`interface`），迈向全芯片流片级 RTL 形式化验证。
+真实可流片芯片级工程（SoC、处理器核、高速接口子系统）的源码树绝不可能只包含教科书式的纯可综合 RTL，而是不可避免地混杂着三类非可综合或半黑盒成分：
+1. **内嵌调试与验证代码（Debug & Verification Code）**：由 `` `ifdef SIM `` / `` `ifndef SYNTHESIS `` 或 `// synopsys translate_off ... translate_on` 包裹的 `$display` 日志、`$time` 时间戳、`$stop` / `$finish` 致命错误拦截、`$dumpvars` 波形转储以及跨层次内部信号探针；
+2. **不可综合仿真代码（Simulation & Testbench Code）**：RTL 触发器上附带的波形观察延时宏（如 ``q <= #`DLY d;``）、`initial` 块与 `$readmemh` / `$readmemb` 镜像加载、`specify ... endspecify` 时序检查块，以及 Testbench 中的时钟/复位发生器、`@(posedge clk)` / `#delay` / `wait` / `repeat` / `task` 多拍激励与 `force` / `release` 故障注入；
+3. **黑箱 IP 模块（Black-Box IP Modules）**：芯片例化的 Foundry 存储器宏（SRAM / ROM / eFuse）、模拟与时钟硬核（PLL / SerDes PHY / DDR PHY / IO Pad）、标准单元原语（ICG 门控时钟、CDC 同步器）及第三方加密 IP——在工程交付中通常表现为**“仅提供不可综合的行为级仿真 `.v` 版本”**，甚至**“完全没有源码（仅有端口空壳 Stub 与数据手册）”**。
+
+---
+
+### 3.1 核心架构准则：硬件描绘与非可综合解耦的四层底座结构
+
+结合芯片工程现实，整个 Lean 4 硬件语义底座按以下**正交四层文件结构**组织，确保可综合纯核零污染、非可综合部分独立成文件灵活调用，且黑箱 IP 统一回归 `Verilog05` 规范而无需提前硬编码特定 SRAM/PLL 死模板：
+
+| 底座层级 | 对应 Lean 模块文件 | 状态 | 职责边界与调用约定 |
+| :--- | :--- | :---: | :--- |
+| **1) 核心可综合硬件层**<br>*(`数据 → 信号 → 逻辑 → 模块`)* | `Verilog05.Prelude`（聚合 `Basic` / `Signal` / `Logic` / `Module` / `ParamGen` / `Syntax` / `Tactic`） | **已完成** | 纯可综合硬件唯一默认入口，不含任何 `IO`、打印字符串或事件队列，保障综合等价与 `v05_decide` 高速求解。 |
+| **2) 系统调用层**<br>*(System Tasks & Functions)* | [`./basic/Verilog05/SysTasks.lean`](./basic/Verilog05/SysTasks.lean) | **已完成** | 按需导入：提供四态 `%h`/`%b`/`%0d` 格式化、`$time`/`$stime`、纯函数事件流 `SysTrace`（`$display`/`$write`/`$strobe`/`$monitor`/`$stop`/`$finish` 渲染与 `stopFlag` 安全断言投射）、支持注释与 `@addr` 的 `$readmemh`/`$readmemb`、`$dumpfile`/`$dumpvars` 与 `$random`。 |
+| **3) 其他不可综合语法层**<br>*(Non-Synthesizable Constructs)* | [`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean) | **已完成** | 按需导入：提供 `initial` 双初态开关（`asicX` vs `simInitial`）与分段激励、全因果结构递归记忆化的闭环反应式 Testbench 驱动器 `runClosedLoopTB`（支持多拍 `task`/`@(posedge clk)`/`wait`）、`#delay` 剥离与微拍时钟 `clockGen`/`always_tick_posedge`、`force`/`release`（`withForce`）及 `specifyBlock`。 |
+| **4) 伴随分离与黑箱承接层**<br>*(Sidecar & Generic IP Stub)* | 集成于 [`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean) 第 5–6 节 | **已完成** | **伴随 Debug 分文件**：通过 `ProbedModule` + `DebugSidecar` + `attachDebug` 将模块内宏控调试代码剥离到独立伴随 `.lean` 文件按需开关；**黑箱 IP 统一承接**：不预写 SRAM 等具体硬核，有 `sim_version` 的 IP 经 1–3 层翻译为 Lean 模块，纯无源码黑箱由 `blackBoxStubModule` 生成 `'bx` 空壳并由 LLM/工程师填写带 `realizable` 见证的 `BlackBoxSpec`。 |
+
+---
+
+### 3.2 Phase 7 & Phase 8（已完成）：系统调用（`SysTasks`）、不可综合语法（`NonSynth`）与实证对拍（`NonSynthCases`）
+
+- **已落盘交付成果**：
+  1. **系统调用与不可综合语法底座**：[`./basic/Verilog05/SysTasks.lean`](./basic/Verilog05/SysTasks.lean) 与 [`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean) 全部零警告通过 `lake build`（技术细节沉淀于 [`.knowledge/framework/04-systasks-nonsynth-and-sidecars.md`](./.knowledge/framework/04-systasks-nonsynth-and-sidecars.md)）。
+  2. **三组专项非可综合与黑箱 `.v ↔ .lean` 实证测例（并入 Lake 目标 `SyntaxTests`，目录 [`./cases/syntax_tests/`](./cases/syntax_tests/AGENTS.md) 下的 `ns01..ns03`）**：
+     - **NS01（宏控 Debug 双文件分离与 `$stop` 安全定理）**：`Ns01FifoGuard.lean`（纯硬件主文件）+ `Ns01FifoGuardDebug.lean`（伴随 Debug 文件），控制台输出与 `iverilog -g2005 -DENABLE_DEBUG` 逐字符一致，并零 `sorry` 证出无限周期安全定理 `ns01_legal_protocol_never_stops` 与非空真见证 `ns01_legal_protocol_witness`；
+     - **NS02（仅提供仿真版 `.v` 的第三方 LUT IP + 纯无源码黑箱 IP 组合验证）**：`Ns02SimOnlyLutIp.lean` 同时验证 `$readmemh`/`$readmemb`（含 `@04` 跳址未初始化 `'bx` 槽位与部分 `'bx` 字 `fx`）、`specify`、`InitMode` 切换，以及无源码纯黑箱 IP 在 `BlackBoxSpec` 下的全称量化组合定理 `parent_with_blackbox_twostate_sound`；
+     - **NS03（完整闭环反应式 Testbench 与 `force`/`release` 故障注入）**：`Ns03TbForceAndTask.lean` 使用 `runClosedLoopTB` 闭环运行多拍行为级 `task send_req`、`wait(ack_done)`、`force`/`release` 故障注入、Postponed 区 `$strobe` 与 `$finish`，全部 `#guard` 与 `iverilog` 100% 吻合。
+
+---
+
+### 3.3 Phase 9：多模式自动化翻译器（`tranx`）工程实现与伴随/黑箱代码生成
+
+在 `Prelude` + `SysTasks` + `NonSynth` 全栈底座已实证冻结的基础上，按 [`./tranx/plans.md`](./tranx/plans.md) 推进基于 `slang/pyslang` 的自动化翻译器：
+1. **宏控不可综合代码的灵活处理**：对简单模块内的宏控 Debug 代码，既支持由翻译器前端按宏定义裁剪只输出纯硬件 `<Mod>.lean`，也支持忠实保留控制条件并将不可综合系统调用单独发射为伴随文件 `<Mod>Debug.lean`；
+2. **黑箱 IP 识别与双路径承接**：编译器自动识别工程中的 IP 模块——若有 `sim_version`（`.v`）则调用 `SysTasks + NonSynth` 翻译其行为模型；若为纯无源码空壳 IP 则生成符合 `Verilog05` 端口规范的 `blackBoxStubModule` + `BlackBoxSpec` 骨架文件供 LLM 或验证人员补全，严守生成代码零 `sorry` 红线；
+3. **向 SystemVerilog（`.sv` + SVA）平滑演进**：依托 `slang` 原生 IEEE 1800 前端增量接入 `.sv` 可综合语法及并发断言。
+
+---
+
+### 3.4 Phase 10：证明信任分级审计（`TrustAudit`）与可复用通用硬件定理库积累（双论文融合体系）
+
+融合两篇前沿硬件形式化论文的核心机制（详见知识核 [`.knowledge/framework/05-trust-profile-and-reusable-theorems.md`](./.knowledge/framework/05-trust-profile-and-reusable-theorems.md)）：
+1. **信任边界分级与流片签核门禁（主“守”，吸收 Mahmud `arXiv:2612.19369`）**：
+   - 采用 `Lean Proof Trust Profile (C0–C3 × M/T/A)` 审计全工程定理：坚持 `C3`（纯内核）与 `C2`（`bv_decide` LRAT 证书）白名单，通过 `collectAxioms` 闭包扫描、源码禁令扫描与 `lean4checker` 内核重放对 `C0/C1`（`sorry`、命题 `axiom`、`skipKernelTC`、未验证 `extern`）实施零容忍拦截；
+   - 强制所有条件定理与黑箱契约配对非空真见证（Non-Vacuity / `realizable` Witness），并在单拍二值域引入可选的 `Yosys/ABC Miter → LRAT` 等价证书桥接以缩小前端 `/T` 信任边界。
+2. **可复用通用硬件定理库与 `.knowledge/` 证明引导双库积累（主“攻”，吸收 `CircuitProver` `arXiv:2607.27259`）**：
+   - **不急于盲目预造大而全的定理**，而是随真实芯片算术/控制模块验证任务渐进沉淀两层高复利资产：
+     - *四态→二值桥接层*（框架侧）：在 `isTwoState` 无 X 前提下将 `VVal` 切片拼接与算术无损桥接至 `BitVec`/`Nat`；
+     - *模块无关通用硬件定理库 + `.knowledge/` 证明引导条目*：将分块进位闭合（如 `block_sum_carry_closure`）、串并移位帧重组、环形 FIFO 指针守恒、Valid-Ready 握手反压等脱离具体模块名的纯 `C3` 定理与对应的 RTL 触发模式同步入库，使后续新模块验证只需证明局部单块/单拍语义即可一行复用全局结论。

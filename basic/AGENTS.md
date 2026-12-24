@@ -11,4 +11,4 @@
 | 路径 | 类型 | 内容说明 |
 | :--- | :---: | :--- |
 | [`./plans.md`](./plans.md) | 设计规划 | Phase 1 底层四态双平面编码设计蓝图及向信号层/逻辑层衔接的架构说明。 |
-| [`./Verilog05/`](./Verilog05/) | 子目录（见 [`./Verilog05/AGENTS.md`](./Verilog05/AGENTS.md)） | **`Verilog05` 命名空间语义底座源码**：对外提供一站式 `import Verilog05.Prelude` + `open Verilog05` 接口，完整保留 `wire`、`uwire`、`tri`、`reg`、`integer`、`genvar`、`parameter`、`localparam` 等原名，覆盖组合/时序逻辑、层次化 `VModule` / `MooreModule` / `portConn`、`UnpackedArray`、高可读 Verilog 记号（`c ?ᵥ t : f`、`x⟦hi : lo⟧`、`x⟦base +: w⟧`、`==ᵥ` 等）及一键自动证明策略 `v05_decide`。 |
+| [`./Verilog05/`](./Verilog05/) | 子目录（见 [`./Verilog05/AGENTS.md`](./Verilog05/AGENTS.md)） | **`Verilog05` 命名空间语义底座源码**：核心层对外提供纯净的 `import Verilog05.Prelude` + `open Verilog05` 可综合硬件接口（`1) 数据 → 信号 → 逻辑 → 模块` + `Syntax` + `v05_decide`），同时在独立按需导入文件 `Verilog05.SysTasks` 与 `Verilog05.NonSynth` 中完整提供 `2) 系统调用`、`3) 其他不可综合语法`、伴随 Debug 分文件挂载及通用黑箱 IP 接口约定。 |
