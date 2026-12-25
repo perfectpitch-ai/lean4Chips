@@ -1,6 +1,6 @@
-# `./cases/syntax_tests/` — Verilog-2005 极端语法与非可综合/黑箱语法全覆盖压力测试集
+# `./cases/syntax_tests/` — Verilog-2005 极端语法与非可综合/黑箱语法全覆盖压力测试集（五目录并行架构）
 
-本目录统一承载专门为压测 `Verilog05` 全栈底座（`Prelude` + `SysTasks` + `NonSynth`）语法覆盖率而自主编写的 **9 组高密度语法测试与非可综合/黑箱对照模块**，遵循全工程统一标准，仅设 `rtl/`、`lean_rtl/`、`lean_spec/` 三个子目录。
+本目录统一承载为压测 `Verilog05` 全栈底座（`Prelude` + `SysTasks` + `NonSynth`）语法覆盖率而编写的 9 组高密度测试 `.v` 模块（`st01..st06` 极端可综合语法 + `ns01..ns03` 系统调用/不可综合/黑箱 IP）。旧版 `.lean` 已全部清空，目录已升级为标准的 `rtl` / `lean_ports` / `lean_rtl` / `lean_spec` / `lean_proof` 五目录结构。
 
 上级入口：[`../AGENTS.md`](../AGENTS.md)
 
@@ -8,9 +8,11 @@
 
 ## 目录内容与子目录索引
 
-| 路径 | 类型 | 作用与收录内容 |
+| 路径 | 类型 | 作用与当前状态 |
 | :--- | :---: | :--- |
-| [`./rtl/`](./rtl/) | 子目录（见 [`./rtl/AGENTS.md`](./rtl/AGENTS.md)） | 6 个可综合极端语法模块（`st01`–`st06`）、3 组非可综合/调试/黑箱模块及配套存储镜像（`ns01`–`ns03`），以及 `iverilog -g2005` 自检测试台（`tb_syntax_tests.v`、`tb_ns01_ns02.v`、`ns03_tb_force_and_task.v`）。 |
-| [`./lean_rtl/`](./lean_rtl/) | 子目录（见 [`./lean_rtl/AGENTS.md`](./lean_rtl/AGENTS.md)） | Lake 库 `SyntaxTests` 源码根，直接平铺存放全部 `St01`–`St06` 与 `Ns01`–`Ns03` 共 10 个 `.lean` 模块及零 `sorry` 语法验证定理。 |
-| [`./lean_spec/`](./lean_spec/) | 子目录（见 [`./lean_spec/AGENTS.md`](./lean_spec/AGENTS.md)） | 与 `minimal/`、`real/` 保持一致的 `Lean-SPEC` 规格目录骨架。 |
-| [`./compare_viewer.html`](./compare_viewer.html) | 离线交互网页 | 零外部依赖的本地 `Verilog-2005 ↔ Lean 4` 双栏联动 & 逐句卡片对照查看器。 |
+| [`./rtl/`](./rtl/) | 子目录（见 [`./rtl/AGENTS.md`](./rtl/AGENTS.md)） | `st01..st06`、`ns01..ns03` 全部 `.v` 源码、数据镜像及 `iverilog -g2005` 自检测试台。 |
+| [`./lean_ports/`](./lean_ports/) | 子目录（见 [`./lean_ports/AGENTS.md`](./lean_ports/AGENTS.md)） | 待按新工作流生成 `<Mod>_Ports.lean` 端口契约（当前为空骨架）。 |
+| [`./lean_rtl/`](./lean_rtl/) | 子目录（见 [`./lean_rtl/AGENTS.md`](./lean_rtl/AGENTS.md)） | 待按新工作流生成 `<Mod>_Rtl.lean` 纯硬件/伴随模型（旧版已清空）。 |
+| [`./lean_spec/`](./lean_spec/) | 子目录（见 [`./lean_spec/AGENTS.md`](./lean_spec/AGENTS.md)） | 待按新工作流生成并填空 `<Mod>_Spec.lean` 规格定义（当前为空骨架）。 |
+| [`./lean_proof/`](./lean_proof/) | 子目录（见 [`./lean_proof/AGENTS.md`](./lean_proof/AGENTS.md)） | 待按新工作流生成并闭合 `<Mod>_Proof.lean` 验证定理（当前为空骨架）。 |
+| [`./compare_viewer.html`](./compare_viewer.html) | 离线交互网页 | 零外部依赖的本地 `Verilog-2005 ↔ Lean 4` 双栏对照查看器。 |

@@ -78,11 +78,11 @@
                    仅提供仿真版 `.v` 的 IP 编译为可执行 `SimModule` 并配对生成契约符合性核验与顶层组合抽象接口。
         │
         ├──────────────────────────────────────────────────────────┐
-        ▼  [Stage 4A: 高可读 Lean 4 代码与契约桩生成器]             ▼  [Stage 4B: 验证骨架与差分仿真生成器]
-  `<Module>.lean` + `<IP>Contract.lean`                      `<Module>Proof.lean` + `<Module>CoSim.lean`
-  • `import Verilog05.Prelude` (+ `Debug`/`Sim`/`BlackBox`)  • 自动生成与 `iverilog` 逐拍互锁的 `#guard`/`decide` 差分校验；
-  • 自顶向下标准 `Module InPorts OutPorts`（保留原名与行号）  • 自动生成：复位消 X 定理 + **`$stop` 调试断言永不触发定理** +
-  • 黑箱 IP 自动对接标准模板库（SRAM/FIFO/PLL/CDC/Pad）或桩   **黑箱 IP 输入协议 `assumeEnv` 证明目标** + 分层归纳骨架！
+        ▼  [Stage 4A: 四文件并行契约与高可读 RTL 代码生成]          ▼  [Stage 4B: Virtual Spec 壳与稳态锁定 Proof 外壳生成]
+  `lean_ports/<Mod>_Ports.lean` + `lean_rtl/<Mod>_Rtl.lean`  `lean_spec/<Mod>_Spec.lean` + `lean_proof/<Mod>_Proof.lean`
+  • `<Mod>_Ports` 提取唯一 `Params / InputPorts / OutputPorts`• `<Mod>_Spec` 输出 `valid_params / assume_env / spec` 填空壳
+  • `<Mod>_Rtl` 输出纯硬件 `def rtl` (+ 可选 `<Mod>Debug`)    • `<Mod>_Proof` 焊死 `env_realizable` 与 `satisfies_spec` 签名
+  • 黑箱 IP 输出 `blackBoxStubModule` 空壳仿真桩             • `[PROOF_START..END]` 先跑 `v05_decide` 试探，未过交 LLM + `theorems/`
 ```
 
 ### 为什么这样设计？（五大核心决策依据）

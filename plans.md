@@ -4,7 +4,7 @@
 
 > **当前工程进度总览**：
 > - **第一阶段（Phase 0 – Phase 6：可综合 RTL 核心语义底座与黄金/极限语法测例实证）**：**已完成**（核心库落盘于 [`./basic/Verilog05/`](./basic/Verilog05/)，对照与形式化证明落盘于 [`./cases/`](./cases/)，全工程 `lake build` 零 `sorry` 通过并完成代码审查校订与远端入库）。
-> - **第二阶段扩展底座与打样验证（Phase 7 – Phase 8：系统调用层 `SysTasks`、不可综合语法与黑箱桩层 `NonSynth` 及非可综合/黑箱实证）**：**已完成**（落盘于 [`./basic/Verilog05/SysTasks.lean`](./basic/Verilog05/SysTasks.lean)、[`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean) 与 [`./cases/syntax_tests/`](./cases/syntax_tests/AGENTS.md) 中的 `ns01..ns03`，并在 [`./cases/minimal/`](./cases/minimal/AGENTS.md) 完成 `Lean-RTL / Lean-SPEC / 子定理复用` 范式打样，与 `iverilog -g2005` 逐字符互锁且零 `sorry` 通过证明）。
+> - **第二阶段扩展底座与四文件并行验证工作流定型（Phase 7 – Phase 8）**：**已完成**（系统调用与不可综合扩展底座落盘于 [`./basic/Verilog05/SysTasks.lean`](./basic/Verilog05/SysTasks.lean) 与 [`./basic/Verilog05/NonSynth.lean`](./basic/Verilog05/NonSynth.lean)；跨模块公共定理库落盘于 [`./theorems/`](./theorems/AGENTS.md)；全工程切换至 **`_Ports / _Rtl / _Spec / _Proof` 四文件并行解耦工作流**，旧版单文件测例 `.lean` 已清理，首发四文件样板 `MinVecMaxMerge` 在 [`./cases/minimal/`](./cases/minimal/AGENTS.md) 完成纯内核 `C3` 验证）。
 > - **第三阶段（Phase 9 – Phase 11：自动化多模式翻译器 `tranx`、`C0–C3` 信任审计门禁与可复用通用硬件定理库渐进积累）**：**当前规划与待推进阶段**（见本文**第三部分**）。
 
 ---
@@ -175,7 +175,12 @@
 
 ### 3.3 Phase 9：多模式自动化翻译器（`tranx`）工程实现与伴随/黑箱代码生成
 
-在 `Prelude` + `SysTasks` + `NonSynth` 全栈底座已实证冻结的基础上，按 [`./tranx/plans.md`](./tranx/plans.md) 推进基于 `slang/pyslang` 的自动化翻译器：
+在 `Prelude` + `SysTasks` + `NonSynth` 全栈底座与 [`./.knowledge/framework/06-four-stage-parallel-workflow.md`](./.knowledge/framework/06-four-stage-parallel-workflow.md) 四文件并行工作流定型的基础上，按 [`./tranx/plans.md`](./tranx/plans.md) 推进基于 `slang/pyslang` 的自动化翻译器：
+0. **四件套标准发射流水线**：对每个输入模块 `<Mod>`，翻译器依次稳态输出：
+   - `lean_ports/<Mod>_Ports.lean`：在 `namespace <Mod>` 下定义唯一 `Params`、`InputPorts`、`OutputPorts`；
+   - `lean_rtl/<Mod>_Rtl.lean`：导入 `<Mod>_Ports`，生成纯硬件 `def rtl`（零规格、零定理）；
+   - `lean_spec/<Mod>_Spec.lean`（Virtual Frame 初始模板）：导入 `<Mod>_Ports`，生成 `valid_params`、`assume_env`、`spec` 签名壳供 SPEC-LLM 对 RTL 盲写填空；
+   - `lean_proof/<Mod>_Proof.lean`（稳态锁定考卷）：焊死 `env_realizable` 与 `satisfies_spec` 定理签名并在 `[PROOF_START .. PROOF_END]` 内先执行一轮默认 `v05_decide` 自动试探，未闭合的复杂模块再移交只读受限的 Prover-LLM 配合 [`./theorems/`](./theorems/AGENTS.md) 完成证明；
 1. **宏控不可综合代码的灵活处理**：对简单模块内的宏控 Debug 代码，既支持由翻译器前端按宏定义裁剪只输出纯硬件 `<Mod>.lean`，也支持忠实保留控制条件并将不可综合系统调用单独发射为伴随文件 `<Mod>Debug.lean`；
 2. **黑箱 IP 识别与双路径承接**：编译器自动识别工程中的 IP 模块——若有 `sim_version`（`.v`）则调用 `SysTasks + NonSynth` 翻译其行为模型；若为纯无源码空壳 IP 则生成符合 `Verilog05` 端口规范的 `blackBoxStubModule` + `BlackBoxSpec` 骨架文件供 LLM 或验证人员补全，严守生成代码零 `sorry` 红线；
 3. **向 SystemVerilog（`.sv` + SVA）平滑演进**：依托 `slang` 原生 IEEE 1800 前端增量接入 `.sv` 可综合语法及并发断言。

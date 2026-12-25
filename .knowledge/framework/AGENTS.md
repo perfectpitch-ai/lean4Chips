@@ -18,6 +18,8 @@
    - 详述四层正交解耦结构（`1) 数据→信号→逻辑→模块` 纯核 + `2) 系统调用` + `3) 其他不可综合语法` + `4) 伴随分离与通用黑箱桩`）、`SysTrace` 分层事件渲染与 `$stop` 安全断言升格、`runClosedLoopTB` 闭环反应式 Testbench 驱动、Postponed 区 `$strobe` 采样规则及黑箱 `BlackBoxSpec` 用法。
 5. [`05-trust-profile-and-reusable-theorems.md`](./05-trust-profile-and-reusable-theorems.md) — **Lean 4 硬件证明信任分级框架（`C0–C3 × M/T/A`）与可复用通用硬件定理双库指南**
    - 整合 `arXiv:2612.19369`（信任边界审计、禁用命题 `axiom`、强制非空真见证、`lean4checker` 重放与 LRAT 翻译等价证书）与 `arXiv:2607.27259`（`CircuitProver` 模块无关通用硬件定理库 + `.knowledge/` 证明引导双库协同及四态→二值桥接机制）。
+6. [`06-four-stage-parallel-workflow.md`](./06-four-stage-parallel-workflow.md) — **四文件并行解耦验证工作流标准规范（`_Ports` / `_Rtl` / `_Spec` / `_Proof` + `./theorems/`）**
+   - 规定每个硬件模块统一拆分为 `<Mod>_Ports.lean`（参数与端口唯一契约）、`<Mod>_Rtl.lean`（纯硬件 `def rtl`）、`<Mod>_Spec.lean`（`valid_params / assume_env / spec` 三槽位盲写填空）与 `<Mod>_Proof.lean`（翻译器稳态生成锁定 `env_realizable` 与 `satisfies_spec` 签名外壳 + 受限证明填空）的全并行防作弊标准流程。
 
 ## 子目录情况
 

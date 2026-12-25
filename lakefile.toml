@@ -1,6 +1,21 @@
 name = "pptv2l"
-version = "0.1.0"
-defaultTargets = ["Verilog05Basic", "MinimalCases", "MinimalSpec", "ModuleCases", "SyntaxTests"]
+version = "0.2.0"
+defaultTargets = [
+  "Verilog05Basic",
+  "Verilog05Theorems",
+  "MinimalPorts",
+  "MinimalRtl",
+  "MinimalSpec",
+  "MinimalProof",
+  "RealPorts",
+  "RealRtl",
+  "RealSpec",
+  "RealProof",
+  "FatalPorts",
+  "FatalRtl",
+  "FatalSpec",
+  "FatalDisproof"
+]
 
 [[lean_lib]]
 name = "Verilog05Basic"
@@ -20,53 +35,140 @@ roots = [
 ]
 
 [[lean_lib]]
-name = "MinimalCases"
+name = "Verilog05Theorems"
+srcDir = "theorems"
+roots = [
+  "Theorems_BitSlice"
+]
+
+[[lean_lib]]
+name = "MinimalPorts"
+srcDir = "cases/minimal/lean_ports"
+roots = [
+  "MinVecMaxMerge_Ports",
+  "MinSeqCounter_Ports"
+]
+
+[[lean_lib]]
+name = "MinimalRtl"
 srcDir = "cases/minimal/lean_rtl"
 roots = [
-  "MinCombAlu",
-  "MinCombLoopGen",
-  "MinSeqCounter",
-  "MinSeqAsyncAcc",
-  "MinHierMac",
-  "MinVecMaxMerge"
+  "MinVecMaxMerge_Rtl",
+  "MinSeqCounter_Rtl"
 ]
 
 [[lean_lib]]
 name = "MinimalSpec"
 srcDir = "cases/minimal/lean_spec"
 roots = [
-  "MinVecMaxMergeSpec"
+  "MinVecMaxMerge_Spec",
+  "MinSeqCounter_Spec"
 ]
 
 [[lean_lib]]
-name = "ModuleCases"
+name = "MinimalProof"
+srcDir = "cases/minimal/lean_proof"
+roots = [
+  "MinVecMaxMerge_Proof",
+  "MinSeqCounter_Proof"
+]
+
+[[lean_lib]]
+name = "RealPorts"
+srcDir = "cases/real/lean_ports"
+roots = [
+  "SyncReset_Ports",
+  "ServAligner_Ports",
+  "ServAlu_Ports",
+  "PriorityEncoder_Ports",
+  "ServBufreg_Ports",
+  "AxisFrameLen_Ports",
+  "UartTx_Ports",
+  "UartRx_Ports",
+  "AxisCrosspoint_Ports",
+  "ServCsr_Ports"
+]
+
+[[lean_lib]]
+name = "RealRtl"
 srcDir = "cases/real/lean_rtl"
 roots = [
-  "SyncReset",
-  "ServAligner",
-  "ServAlu",
-  "PriorityEncoder",
-  "ServBufreg",
-  "AxisFrameLen",
-  "UartTx",
-  "UartRx",
-  "UartLoopback",
-  "AxisCrosspoint",
-  "ServCsr"
+  "SyncReset_Rtl",
+  "ServAligner_Rtl",
+  "ServAlu_Rtl",
+  "PriorityEncoder_Rtl",
+  "ServBufreg_Rtl",
+  "AxisFrameLen_Rtl",
+  "UartTx_Rtl",
+  "UartRx_Rtl",
+  "AxisCrosspoint_Rtl",
+  "ServCsr_Rtl"
 ]
 
 [[lean_lib]]
-name = "SyntaxTests"
-srcDir = "cases/syntax_tests/lean_rtl"
+name = "RealSpec"
+srcDir = "cases/real/lean_spec"
 roots = [
-  "St01LexicalDeclAndRanges",
-  "St02ExprSignedCtxAndSlices",
-  "St03ProcCasesLoopsAndFuncs",
-  "St04SeqClocksResetsAndBeacon",
-  "St05Mem2dAndTribus",
-  "St06GenerateAndPortAdaptTop",
-  "Ns01FifoGuard",
-  "Ns01FifoGuardDebug",
-  "Ns02SimOnlyLutIp",
-  "Ns03TbForceAndTask"
+  "SyncReset_Spec",
+  "ServAligner_Spec",
+  "ServAlu_Spec",
+  "PriorityEncoder_Spec",
+  "ServBufreg_Spec",
+  "AxisFrameLen_Spec",
+  "UartTx_Spec",
+  "UartRx_Spec",
+  "AxisCrosspoint_Spec",
+  "ServCsr_Spec"
+]
+
+[[lean_lib]]
+name = "RealProof"
+srcDir = "cases/real/lean_proof"
+roots = [
+  "SyncReset_Proof",
+  "ServAlu_Proof",
+  "ServAligner_Proof",
+  "PriorityEncoder_Proof",
+  "ServBufreg_Proof",
+  "AxisFrameLen_Proof",
+  "UartTx_Proof",
+  "UartRx_Proof",
+  "AxisCrosspoint_Proof",
+  "ServCsr_Proof"
+]
+
+[[lean_lib]]
+name = "FatalPorts"
+srcDir = "cases/fatal_case/lean_ports"
+roots = [
+  "FatalVecAdd_Ports"
+]
+
+[[lean_lib]]
+name = "FatalRtl"
+srcDir = "cases/fatal_case/lean_rtl"
+roots = [
+  "FatalVecAdd_Rtl"
+]
+
+[[lean_lib]]
+name = "FatalSpec"
+srcDir = "cases/fatal_case/lean_spec"
+roots = [
+  "FatalVecAdd_Spec"
+]
+
+[[lean_lib]]
+name = "FatalDisproof"
+srcDir = "cases/fatal_case/lean_proof"
+roots = [
+  "FatalVecAdd_Disproof"
+]
+
+# 负面用例现场复现目标（故意不包含在 defaultTargets 中，单独执行 `lake build FatalProof` 即可观测反例报错）
+[[lean_lib]]
+name = "FatalProof"
+srcDir = "cases/fatal_case/lean_proof"
+roots = [
+  "FatalVecAdd_Proof"
 ]
