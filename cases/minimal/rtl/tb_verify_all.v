@@ -74,6 +74,19 @@ module tb_verify_all;
         .v1(vmax_v1), .v2(vmax_v2), .v3(vmax_v3)
     );
 
+    // 7. min_nest_clamp_acc (WIDTH = 8)
+    reg        nca_clk = 0;
+    reg        nca_rst, nca_en;
+    reg  [7:0] nca_a, nca_b, nca_hi_lim;
+    wire       nca_any_clamped;
+    wire [8:0] nca_sum_q;
+
+    min_nest_clamp_acc #(.WIDTH(8)) u_nca (
+        .clk(nca_clk), .rst(nca_rst), .en(nca_en),
+        .a(nca_a), .b(nca_b), .hi_lim(nca_hi_lim),
+        .any_clamped(nca_any_clamped), .sum_q(nca_sum_q)
+    );
+
     integer c;
     reg       rst_vec [0:7];
     reg       en_vec  [0:7];
@@ -88,6 +101,11 @@ module tb_verify_all;
     reg       men_vec   [0:5];
     reg       msc_vec   [0:5];
     reg [7:0] msm_vec   [0:5];
+
+    reg       nrst_vec  [0:5];
+    reg       nen_vec   [0:5];
+    reg [7:0] na_vec    [0:5];
+    reg [7:0] nb_vec    [0:5];
 
     initial begin
         $display("=== [1] min_comb_alu ===");
@@ -145,6 +163,19 @@ module tb_verify_all;
         vmax_v1 = 32'h10_50_30_80; vmax_v2 = 32'h20_40_30_7f; #1 $display("c0 | v3=%h", vmax_v3);
         vmax_v1 = 32'hff_00_7f_01; vmax_v2 = 32'h00_ff_80_02; #1 $display("c1 | v3=%h", vmax_v3);
         vmax_v1 = 32'h12_34_56_78; vmax_v2 = 32'h12_34_56_78; #1 $display("c2 | v3=%h", vmax_v3);
+
+        $display("=== [7] min_nest_clamp_acc ===");
+        nrst_vec[0]=1;   nrst_vec[1]=0;   nrst_vec[2]=0;   nrst_vec[3]=0;   nrst_vec[4]=0;   nrst_vec[5]=0;
+        nen_vec[0]=0;    nen_vec[1]=1;    nen_vec[2]=1;    nen_vec[3]=0;    nen_vec[4]=1;    nen_vec[5]=0;
+        na_vec[0]=10;    na_vec[1]=30;    na_vec[2]=150;   na_vec[3]=200;   na_vec[4]=200;   na_vec[5]=100;
+        nb_vec[0]=20;    nb_vec[1]=45;    nb_vec[2]=40;    nb_vec[3]=250;   nb_vec[4]=250;   nb_vec[5]=100;
+        nca_hi_lim = 8'd100;
+        for (c = 0; c < 6; c = c + 1) begin
+            nca_clk = 0;
+            nca_rst = nrst_vec[c]; nca_en = nen_vec[c]; nca_a = na_vec[c]; nca_b = nb_vec[c];
+            #4 $display("c%0d | any_clamped=%b sum_q=%b", c, nca_any_clamped, nca_sum_q);
+            #1 nca_clk = 1; #5;
+        end
         $finish;
     end
 

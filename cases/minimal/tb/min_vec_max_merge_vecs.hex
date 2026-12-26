@@ -1,0 +1,9 @@
+// Finite test vector ROM for min_vec_max_merge (N = 4, ELEM_W = 8)
+// Format per 96-bit word: {v1[31:0], v2[31:0], exp_v3[31:0]}
+@0
+10503080_2040307f_20503080 // vec 0: mixed greater/less/equal unsigned lanes
+ff007f01_00ff8002_ffff8002 // vec 1: unsigned 0x00/0xff and 0x7f/0x80 sign-bit boundaries
+12345678_12345678_12345678 // vec 2: all lanes equal (idempotence)
+00000000_ffffffff_ffffffff // vec 3: all-zero vs all-one extremes
+2040307f_10503080_20503080 // vec 4: operand swap of vec 0 (commutativity)
+10xx3080_2040307f_20xx3080 // vec 5: 4-state 'bx isolation in lane 2 (lanes 3,1,0 stay 2-state)

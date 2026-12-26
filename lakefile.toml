@@ -7,6 +7,7 @@ defaultTargets = [
   "MinimalRtl",
   "MinimalSpec",
   "MinimalProof",
+  "MinimalTb",
   "RealPorts",
   "RealRtl",
   "RealSpec",
@@ -46,7 +47,9 @@ name = "MinimalPorts"
 srcDir = "cases/minimal/lean_ports"
 roots = [
   "MinVecMaxMerge_Ports",
-  "MinSeqCounter_Ports"
+  "MinSeqCounter_Ports",
+  "MinClampUnit_Ports",
+  "MinNestClampAcc_Ports"
 ]
 
 [[lean_lib]]
@@ -54,7 +57,9 @@ name = "MinimalRtl"
 srcDir = "cases/minimal/lean_rtl"
 roots = [
   "MinVecMaxMerge_Rtl",
-  "MinSeqCounter_Rtl"
+  "MinSeqCounter_Rtl",
+  "MinClampUnit_Rtl",
+  "MinNestClampAcc_Rtl"
 ]
 
 [[lean_lib]]
@@ -62,7 +67,9 @@ name = "MinimalSpec"
 srcDir = "cases/minimal/lean_spec"
 roots = [
   "MinVecMaxMerge_Spec",
-  "MinSeqCounter_Spec"
+  "MinSeqCounter_Spec",
+  "MinClampUnit_Spec",
+  "MinNestClampAcc_Spec"
 ]
 
 [[lean_lib]]
@@ -70,7 +77,16 @@ name = "MinimalProof"
 srcDir = "cases/minimal/lean_proof"
 roots = [
   "MinVecMaxMerge_Proof",
-  "MinSeqCounter_Proof"
+  "MinSeqCounter_Proof",
+  "MinClampUnit_Proof",
+  "MinNestClampAcc_Proof"
+]
+
+[[lean_lib]]
+name = "MinimalTb"
+srcDir = "cases/minimal/lean_tb"
+roots = [
+  "TbMinVecMaxMerge_Tb"
 ]
 
 [[lean_lib]]

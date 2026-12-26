@@ -197,6 +197,28 @@ simp [assume_env, Signal.const, VVal.isTwoState, FourVec.isTwoState]
 #### 套路 4：严禁裸跑无限制 `dsimp`
 - 不要写不带列表的裸 `dsimp`（会把 `BitVec` 移位展开为 `.toNat` 破坏 `bv_decide`）；始终写带明确名称的 `dsimp only [rtl, spec, assume_env]`。
 
+#### 套路 5：层次化嵌套父模块的两种免读 RTL 证法（严禁读取子模块任何 `.lean` 文件！）
+当翻译器生成的 `<Parent>_Proof.lean` 顶部自动带有 `import <SubMod>_Proof` 时，表明父模块内部通过 `Module.instantiate` 例化了已验证的子模块 `<SubMod>`。**你依然绝对禁止读取 `<SubMod>_Ports.lean`、`_<SubMod>_Rtl.lean`、`<SubMod>_Spec.lean`、`<SubMod>_Proof.lean` 或 `<Parent>_Rtl.lean`！** 直接利用统一契约规范与编译器目标反馈闭合证明：
+1. **方法 A（黑盒契约定理组合复用 `SubMod.satisfies_spec` — 优先推荐，契合大芯片分层验证）**：
+   - 由于全工程所有模块均遵守统一四文件签名规范，子模块必有已证定理：
+     `SubMod.satisfies_spec : ∀ p, SubMod.valid_params p → ∀ inp, SubMod.assume_env p inp → SubMod.spec p inp (SubMod.rtl p inp)`；
+   - 在父模块证明中先运行 `dsimp only [rtl, spec]` 与 `simp only [Module.instantiate, assign, always_posedge_succ]`（**不展开 `SubMod.rtl`**），从 `lake build` 打印的待证目标中即可直接看到形如 `SubMod.rtl p_sub sub_in` 的子模块实例调用项；
+   - 对每个子模块调用项实例化子模块定理并抽象其输出（以下 `SubMod / sub_in / sub_out` 均为通用占位示意）：
+     ```lean
+     have h_sub := SubMod.satisfies_spec p_sub (by simp [SubMod.valid_params]) sub_in
+       (by intro s; have hs := h_env s; simp [SubMod.assume_env, portWire, assign] at hs ⊢; tauto)
+     dsimp only [SubMod.spec] at h_sub
+     have h_sub_t := h_sub t
+     clear h_sub
+     -- 将子模块调用整体概括为抽象输出束 sub_out（彻底屏蔽子模块内部 RTL 实现细节！）
+     revert h_sub_t
+     generalize (SubMod.rtl p_sub sub_in) = sub_out
+     intro h_sub_t
+     ```
+   - 随后将第 `t` 拍的 `sub_out` 各输出字段（如 `sub_out.y t`）连同父模块寄存器与当拍输入一起 `generalize` 并 `rcases` 为双 `BitVec` 平面 `⟨⟨v, x⟩⟩`，`v05_decide` 即可仅凭子模块规格定理 `h_sub_t` 一键证毕父模块性质！
+2. **方法 B（内核级联立归约备选 — 适用于小型固定位宽纯组合子模块）**：
+   - 若子模块为小型固定位宽组合模块，也可在不读取任何文件的前提下直接在展开列表中加入 `<SubMod>.rtl`（即 `dsimp only [rtl, <SubMod>.rtl, spec]` + `simp only [Module.instantiate, portWire, assign, always_posedge_succ]`），由 Lean 内核直接归约后交 `v05_decide` 闭合。
+
 ---
 
 ## 五、 负面冲突处置（若发现 RTL 与 SPEC 存在真 Bug）

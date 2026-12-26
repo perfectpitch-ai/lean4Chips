@@ -58,11 +58,10 @@ def ofHexStr (w : Nat) (s : String) : FourVec w :=
       List.replicate (w - parsed.length) padBit ++ parsed
     else
       parsed.drop (parsed.length - w)
-  let lsbFirst := padded.reverse
   let mkPlane (proj : Logic4 → Bool) : BitVec w :=
-    (List.range w).foldl (fun acc i =>
-      let bitOn := match lsbFirst[i]? with | some x => proj x | none => false
-      if bitOn then acc ||| (1#w <<< i) else acc) 0#w
+    -- 自 MSB 向 LSB 单趟 O(w) 线性折叠构造平面值（替代原先 O(w²) 的 `lsbFirst[i]?` + 逐位左移，使 96-bit+ 宽存储器在内核 `decide` 下毫秒级归约）
+    let natVal := padded.foldl (fun acc x => acc * 2 + (if proj x then 1 else 0)) 0
+    BitVec.ofNat w natVal
   { val := mkPlane (fun x => (x.toPair).1),
     xz  := mkPlane (fun x => (x.toPair).2) }
 
@@ -318,23 +317,24 @@ inductive CommentMode : Type where
   | lineComment : CommentMode
   | blockComment : CommentMode
 
-/-- 剥离 `$readmemh`/`$readmemb` 数据文本中的 `// ...` 单行注释与 `/* ... */` 块注释，并按空白字符切分为词元列表。 -/
+/-- 剥离 `$readmemh`/`$readmemb` 数据文本中的 `// ...` 单行注释与 `/* ... */` 块注释，并按空白字符切分为词元列表（全程尾递归，避免长镜像文本在内核 `decide` 归约时栈深度溢出）。 -/
 def tokenize (content : String) : List String :=
-  let rec stripComments : List Char → CommentMode → List Char
-    | [], _ => []
+  let rec stripComments (cs : List Char) (mode : CommentMode) (acc : List Char) : List Char :=
+    match cs, mode with
+    | [], _ => acc.reverse
     | c :: rest, .lineComment =>
-      if c == '\n' then ' ' :: stripComments rest .normal
-      else stripComments rest .lineComment
+      if c == '\n' then stripComments rest .normal (' ' :: acc)
+      else stripComments rest .lineComment acc
     | '*' :: '/' :: rest, .blockComment =>
-      ' ' :: stripComments rest .normal
+      stripComments rest .normal (' ' :: acc)
     | _ :: rest, .blockComment =>
-      stripComments rest .blockComment
+      stripComments rest .blockComment acc
     | '/' :: '/' :: rest, .normal =>
-      stripComments rest .lineComment
+      stripComments rest .lineComment acc
     | '/' :: '*' :: rest, .normal =>
-      stripComments rest .blockComment
+      stripComments rest .blockComment acc
     | c :: rest, .normal =>
-      c :: stripComments rest .normal
+      stripComments rest .normal (c :: acc)
   let isWs (c : Char) : Bool := c == ' ' || c == '\t' || c == '\n' || c == '\r'
   let rec splitTokens (cs : List Char) (cur : List Char) (acc : List String) : List String :=
     match cs with
@@ -347,7 +347,7 @@ def tokenize (content : String) : List String :=
         splitTokens rest [] acc'
       else
         splitTokens rest (c :: cur) acc
-  splitTokens (stripComments content.toList .normal) [] []
+  splitTokens (stripComments content.toList .normal []) [] []
 
 /-- 解析 `@<hex_addr>` 显式地址跳转标记中的十六进制自然数地址。 -/
 def parseHexNat (s : String) : Nat :=
